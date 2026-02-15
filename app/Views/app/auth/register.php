@@ -32,7 +32,8 @@ Daftar
             <div x-data="registerApp()" class="w-full">
                 <?= $this->include('components/notifications') ?>
 
-                <form @submit.prevent="submit">
+                <form method="post" action="<?= base_url('daftar') ?>">
+                    
                     <?= csrf_field() ?>
                     <div class="flex flex-col space-y-3">
                         <div class="flex flex-col space-y-1">

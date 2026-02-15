@@ -38,7 +38,7 @@
             </div>
         </template>
 
-        <form @submit.prevent="resetPass('<?= esc($token) ?>')" class="space-y-4">
+        <form method="post" action="<?= base_url('reset-password') ?>">
             <?= csrf_field() ?>
 
             <div x-data="{ show: false }" class="flex flex-col space-y-1">

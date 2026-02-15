@@ -1,3 +1,24 @@
+<?php
+// Menu Fix untuk Mobile Admin Coconut
+$menu = [
+    ['uri' => 'admin/dashboard', 'icon' => 'fas fa-home', 'label' => 'Dashboard'],
+    ['uri' => 'admin/client', 'icon' => 'fas fa-users', 'label' => 'My Client'],
+    ['uri' => 'admin/product', 'icon' => 'fas fa-box', 'label' => 'My Product'],
+    ['uri' => 'admin/order', 'icon' => 'fas fa-file-invoice-dollar', 'label' => 'Order / Booking'],
+    ['uri' => 'admin/laporan', 'icon' => 'fas fa-chart-line', 'label' => 'Laporan'],
+    ['uri' => 'admin/users', 'icon' => 'fas fa-users-cog', 'label' => 'Manajemen User'],
+];
+
+$current_uri = uri_string();
+
+if (!function_exists('is_active')) {
+    function is_active($current_uri, $uri)
+    {
+        return strpos($current_uri, $uri) !== false;
+    }
+}
+?>
+
 <div x-cloak x-show="slideOpen"
     x-transition:enter="transition ease-in-out duration-300"
     x-transition:enter-start="opacity-0"
@@ -18,81 +39,69 @@
     x-transition:leave-end="translate-x-full"
     class="fixed top-0 right-0 w-64 md:w-80 h-full bg-white shadow-lg z-50 flex flex-col justify-between">
 
-    <div class="flex flex-col p-4">
+    <div class="flex flex-col p-4 overflow-y-auto">
         <div class="flex items-center justify-between mb-6">
             <div class="flex items-center space-x-2">
-                <img src="<?= base_url('images/logo/tapkasir.png') ?>" alt="TapKasir" class="w-10 h-10 object-contain">
-                <span class="font-primary font-extrabold text-gray-700 text-lg">TapKasir</span>
+                <img src="<?= base_url('images/logo/tapkasir.png') ?>" alt="Bali Art Coconut" class="w-10 h-10 object-contain">
+                <span class="font-primary font-extrabold text-gray-700 text-lg leading-tight">Bali Art<br>Coconut</span>
             </div>
             <button @click="slideOpen = false" class="p-2 hover:bg-gray-200 rounded-md transition-colors duration-300 ease-in-out">
                 <i class="fas fa-times text-lg"></i>
             </button>
         </div>
 
-        <?php
-        $current_uri = uri_string();
-        $is_master_active = in_array($current_uri, ['admin/products', 'admin/kategori', 'admin/shifts']);
-        ?>
-
-        <li x-data="{ dropDownMaster: <?= $is_master_active ? '1' : 'null' ?> }"
-            x-init="dropDownMaster = <?= $is_master_active ? 1 : 'null' ?>"
-            class="flex flex-col space-y-1">
-            <a href="<?= base_url('admin/dashboard') ?>" class="py-4 px-6 flex items-center space-x-3 hover:bg-secondary hover:font-semibold rounded-md transition-all duration-300 ease-in-out <?= uri_string() == 'admin/dashboard' ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?> ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?>">
-                <i class="fas fa-home text-primary text-xl"></i>
-                <span>Dashboard</span>
-            </a>
-            <button @click="dropDownMaster === 1 ? dropDownMaster = null : dropDownMaster = 1"
-                type="button"
-                class="py-4 px-6 flex justify-between items-center hover:bg-secondary hover:font-semibold rounded-md transition-all duration-300 ease-in-out <?= $is_master_active ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?>">
-                <div class="flex items-center space-x-3">
-                    <i class="fas fa-database text-primary text-xl"></i>
-                    <span>Master Data</span>
-                </div>
-                <i x-bind:class="dropDownMaster === 1 ? 'fa-chevron-up' : 'fa-chevron-down'" class="fas text-gray-400 transition-transform duration-300"></i>
-            </button>
-            <ul x-cloak x-show="dropDownMaster === 1" x-transition class="pl-12 space-y-1">
-                <li>
-                   <a href="<?= base_url('admin/products') ?>"
-                        class="p-3 flex items-center rounded-md hover:bg-secondary <?= $current_uri == 'admin/products' ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500 hover:text-gray-800' ?>">
-                        <i class="fas fa-box mr-2 text-primary"></i>
-                        <span class="text-sm">Produk</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="<?= base_url('admin/shifts') ?>"
-                        class="p-3 flex items-center rounded-md hover:bg-secondary <?= $current_uri == 'admin/shifts' ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500 hover:text-gray-800' ?>">
-                        <i class="fas fa-clock mr-2 text-primary"></i>
-                        <span class="text-sm">Shift</span>
-                    </a>
-                </li>
-            </ul>
-            <a href="<?= base_url('admin/users') ?>" class="py-4 px-6 flex items-center space-x-3 hover:bg-secondary hover:font-semibold rounded-md transition-all duration-300 ease-in-out <?= uri_string() == 'admin/users' ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?>">
-                <i class="fas fa-users-cog text-primary text-xl"></i>
-                <span>Manajemen User</span>
-            </a>
-            <a href="<?= base_url('admin/transactions') ?>" class="py-4 px-6 flex items-center space-x-3 hover:bg-secondary hover:font-semibold rounded-md transition-all duration-300 ease-in-out <?= uri_string() == 'admin/transactions' ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?>">
-                <i class="fas fa-exchange-alt text-primary text-xl"></i>
-                <span>Transaksi</span>
-            </a>
-            <a href="<?= base_url('admin/laporan') ?>" class="py-4 px-6 flex items-center space-x-3 hover:bg-secondary hover:font-semibold rounded-md transition-all duration-300 ease-in-out <?= uri_string() == 'admin/laporan' ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?>">
-                <i class="fas fa-file-alt text-primary text-xl"></i>
-                <span>Laporan</span>
-            </a>
-        </li>
+        <ul class="space-y-1 font-secondary">
+            <?php foreach ($menu as $item): ?>
+                <?php if ((($item['type'] ?? 'link') === 'dropdown') && !empty($item['children'])): ?>
+                    <?php
+                    $childUris = is_array($item['children']) ? array_column($item['children'], 'uri') : [];
+                    $is_open = in_array($current_uri, $childUris) ? '1' : 'null';
+                    ?>
+                    <li x-data="{ dropDown: <?= $is_open ?> }" x-init="dropDown = <?= $is_open ?>" class="flex flex-col space-y-1">
+                        <button @click="dropDown === 1 ? dropDown = null : dropDown = 1" type="button"
+                            class="py-4 px-6 flex justify-between items-center hover:bg-secondary hover:font-semibold rounded-md transition-all duration-300 ease-in-out <?= $is_open === '1' ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?>">
+                            <div class="flex items-center space-x-3">
+                                <i class="<?= $item['icon'] ?> text-primary text-xl w-6 text-center"></i>
+                                <span><?= esc($item['label']) ?></span>
+                            </div>
+                            <i class="fas fa-chevron-down text-gray-400 transition-transform duration-300" :style="dropDown === 1 ? 'transform: rotate(180deg);' : ''"></i>
+                        </button>
+                        <ul x-cloak x-show="dropDown === 1" x-transition class="pl-12 space-y-1">
+                            <?php foreach ($item['children'] as $c): ?>
+                                <li>
+                                    <a href="<?= base_url($c['uri']) ?>"
+                                        class="p-3 flex items-center rounded-md hover:bg-secondary <?= is_active($current_uri, $c['uri']) ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500 hover:text-gray-800' ?>">
+                                        <i class="<?= $c['icon'] ?> mr-2 text-primary w-5 text-center"></i>
+                                        <span class="text-sm"><?= esc($c['label']) ?></span>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </li>
+                <?php else: ?>
+                    <li>
+                        <a href="<?= base_url($item['uri']) ?>" class="py-4 px-6 flex items-center space-x-3 hover:bg-secondary hover:font-semibold rounded-md transition-all duration-300 ease-in-out <?= is_active($current_uri, $item['uri']) ? 'bg-secondary text-gray-800 font-semibold' : 'text-gray-500' ?>">
+                            <i class="<?= $item['icon'] ?> text-primary text-xl w-6 text-center"></i>
+                            <span><?= esc($item['label']) ?></span>
+                        </a>
+                    </li>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </ul>
     </div>
 
-    <div class="flex items-center justify-between p-4 gap-2">
+    <div class="flex items-center justify-between p-4 gap-2 border-t border-gray-100">
         <div class="flex space-x-2 lg:space-x-3 items-center min-w-0 flex-1">
             <div class="flex items-center justify-center aspect-square p-2 lg:p-3 bg-gray-200 rounded-full flex-shrink-0">
                 <i class="fas fa-user text-gray-600 text-xs lg:text-sm"></i>
             </div>
             <div class="flex flex-col justify-center min-w-0 flex-1">
-                <?php $nama = session()->get('nama_lengkap') ?>
+                <?php $nama = session()->get('nama_lengkap') ?? session()->get('nama') ?? 'Admin'; ?>
                 <span title="<?= esc($nama) ?>" class="font-secondary font-semibold text-xs lg:text-sm text-gray-700 truncate">
                     <?= esc($nama) ?>
                 </span>
                 <span class="text-gray-400 text-[10px] lg:text-xs capitalize truncate">
-                    <?= esc(session()->get('role_name')) ?>
+                    Administrator
                 </span>
             </div>
         </div>

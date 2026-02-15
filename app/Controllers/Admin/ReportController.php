@@ -3,170 +3,195 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
-use App\Models\TransactionModel;
-use App\Models\TransactionItemModel;
-use App\Models\ProductModel;
-use App\Models\CategoryModel;
+use App\Models\OrderModel;
+// Pastikan Anda punya model untuk detail item order, misal OrderItemModel
+// Jika belum ada, query produk akan kita simulasikan atau join manual
+use App\Models\OrderItemModel; 
 
 class ReportController extends BaseController
 {
+    protected $orderModel;
+
+    public function __construct()
+    {
+        $this->orderModel = new OrderModel();
+    }
+
     public function index()
     {
         return view('app/admin/reports');
     }
 
+    // API Data untuk Grafik & Tabel
     public function data()
     {
-        $transactionModel = new TransactionModel();
-        $transactionItemModel = new TransactionItemModel();
+        $startDate = $this->request->getGet('start_date') ?? date('Y-m-01');
+        $endDate   = $this->request->getGet('end_date') ?? date('Y-m-d');
 
-        $now = \CodeIgniter\I18n\Time::now('Asia/Makassar');
-        $startDate = $this->request->getGet('start_date') ?? $now->format('Y-m-01');
-        $endDate = $this->request->getGet('end_date') ?? $now->toDateString();
+        // 1. FILTER DASAR (Hanya Order Valid, Tidak Batal)
+        // (Logika filter diterapkan di setiap query di bawah)
 
-        $summary = $transactionModel
-            ->selectSum('total', 'total_sales')
-            ->selectCount('id', 'total_transactions')
-            ->where('DATE(transaction_date) >=', $startDate)
-            ->where('DATE(transaction_date) <=', $endDate)
-            ->where('deleted_at', null)
-            ->where('payment_status', 'paid')
-            ->get()
-            ->getRowArray();
+        // 2. SUMMARY CARDS
+        // Total Omset (Gross)
+        $this->orderModel->resetQuery(); // Reset query builder
+        $totalOmset = $this->orderModel
+            ->selectSum('total_tagihan')
+            ->where('DATE(tgl_order) >=', $startDate)
+            ->where('DATE(tgl_order) <=', $endDate)
+            ->where('status_order !=', 'batal')
+            ->first()['total_tagihan'] ?? 0;
 
-        $profitData = $transactionItemModel
-            ->selectSum('transaction_items.subtotal', 'total_revenue')
-            ->select('SUM(transaction_items.quantity * COALESCE(product_batches.purchase_price, 0)) as total_cogs')
-            ->selectSum('transaction_items.quantity', 'total_items_sold')
-            ->join('transactions', 'transactions.id = transaction_items.transaction_id')
-            ->join('product_batches', 'product_batches.id = transaction_items.batch_id', 'left')
-            ->where('DATE(transactions.transaction_date) >=', $startDate)
-            ->where('DATE(transactions.transaction_date) <=', $endDate)
-            ->where('transactions.deleted_at', null)
-            ->where('transaction_items.deleted_at', null)
-            ->where('transactions.payment_status', 'paid')
-            ->get()
-            ->getRowArray();
+        // Total Transaksi
+        $this->orderModel->resetQuery();
+        $totalOrder = $this->orderModel
+            ->where('DATE(tgl_order) >=', $startDate)
+            ->where('DATE(tgl_order) <=', $endDate)
+            ->where('status_order !=', 'batal')
+            ->countAllResults();
 
-        $totalRevenue = (float) ($profitData['total_revenue'] ?? 0);
-        $totalCogs = (float) ($profitData['total_cogs'] ?? 0);
-        $totalProfit = $totalRevenue - $totalCogs;
-        $totalItems = (int) ($profitData['total_items_sold'] ?? 0);
+        // Piutang (Unpaid) - Order selain 'lunas' dan tidak 'batal'
+        // Menggunakan status_bayar != 'lunas'
+        $this->orderModel->resetQuery();
+        $totalPiutang = $this->orderModel
+            ->selectSum('total_tagihan')
+            ->where('DATE(tgl_order) >=', $startDate)
+            ->where('DATE(tgl_order) <=', $endDate)
+            ->where('status_order !=', 'batal')
+            ->where('status_bayar !=', 'lunas') 
+            ->first()['total_tagihan'] ?? 0;
 
-        // 3. Daily Sales & Profit Chart
-        $dailyData = $transactionItemModel
-            ->select('DATE(transactions.transaction_date) as date')
-            ->selectSum('transaction_items.subtotal', 'revenue')
-            ->select('SUM(transaction_items.quantity * COALESCE(product_batches.purchase_price, 0)) as cogs')
-            ->join('transactions', 'transactions.id = transaction_items.transaction_id')
-            ->join('product_batches', 'product_batches.id = transaction_items.batch_id', 'left')
-            ->where('DATE(transactions.transaction_date) >=', $startDate)
-            ->where('DATE(transactions.transaction_date) <=', $endDate)
-            ->where('transactions.deleted_at', null)
-            ->where('transaction_items.deleted_at', null)
-            ->where('transactions.payment_status', 'paid')
-            ->groupBy('DATE(transactions.transaction_date)')
+        // Uang Masuk (Estimasi Kasar: Omset - Piutang)
+        $totalCashIn = $totalOmset - $totalPiutang;
+
+
+        // 3. GRAFIK HARIAN (Line Chart: Omset & Profit)
+        $db = \Config\Database::connect();
+        
+        $dailyData = $db->table('order_items')
+            ->select('DATE(orders.tgl_order) as date')
+            // Hitung Omset (Total Subtotal dari order_items)
+            ->selectSum('order_items.subtotal', 'revenue')
+            // Hitung Profit: Subtotal - (Qty x Modal Supplier)
+            ->select('SUM(order_items.subtotal - (order_items.qty * products.harga_beli_supplier)) as profit', false)
+            ->join('orders', 'orders.id = order_items.order_id')
+            ->join('products', 'products.id_product = order_items.product_id')
+            ->where('orders.status_order !=', 'batal')
+            ->where('DATE(orders.tgl_order) >=', $startDate)
+            ->where('DATE(orders.tgl_order) <=', $endDate)
+            ->groupBy('DATE(orders.tgl_order)')
             ->orderBy('date', 'ASC')
-            ->findAll();
+            ->get()->getResultArray();
 
         $dailyChart = [];
-        foreach ($dailyData as $day) {
-            $rev = (float) $day['revenue'];
-            $cogs = (float) $day['cogs'];
+        foreach ($dailyData as $d) {
             $dailyChart[] = [
-                'date' => $day['date'],
-                'revenue' => $rev,
-                'profit' => $rev - $cogs
+                'date' => $d['date'],
+                'revenue' => (float)$d['revenue'],
+                'profit'  => (float)$d['profit'] // Data Profit ditambahkan
             ];
         }
 
-        // 4. Hourly Sales (Heatmap/Busy Hours)
-        $hourlyData = $transactionModel
-            ->select('HOUR(transaction_date) as hour, COUNT(id) as count, SUM(total) as total')
-            ->where('DATE(transaction_date) >=', $startDate)
-            ->where('DATE(transaction_date) <=', $endDate)
-            ->where('deleted_at', null)
-            ->where('payment_status', 'paid')
-            ->groupBy('HOUR(transaction_date)')
-            ->orderBy('hour', 'ASC')
+            $db = \Config\Database::connect();
+        $totalProfit = $db->table('order_items')
+            ->selectSum('order_items.subtotal - (order_items.qty * products.harga_beli_supplier)', 'profit') // Rumus Profit
+            ->join('orders', 'orders.id = order_items.order_id')
+            ->join('products', 'products.id_product = order_items.product_id')
+            ->where('orders.status_order !=', 'batal')
+            ->where('DATE(orders.tgl_order) >=', $startDate)
+            ->where('DATE(orders.tgl_order) <=', $endDate)
+            ->get()->getRow()->profit ?? 0;
+
+        // 4. TOP CLIENTS
+        $this->orderModel->resetQuery();
+        $topClients = $this->orderModel
+            ->select('clients.business_name, clients.name as pic_name, COUNT(orders.id) as total_trx, SUM(orders.total_tagihan) as total_spend')
+            ->join('clients', 'clients.id_client = orders.client_id') 
+            ->where('DATE(orders.tgl_order) >=', $startDate)
+            ->where('DATE(orders.tgl_order) <=', $endDate)
+            ->where('orders.status_order !=', 'batal')
+            ->groupBy('clients.id_client') 
+            ->orderBy('total_spend', 'DESC')
+            ->limit(5)
             ->findAll();
 
-        // 5. Category Performance
-        $categoryData = $transactionItemModel
-            ->select('categories.category_name, SUM(transaction_items.subtotal) as total_sales')
-            ->join('products', 'products.id = transaction_items.product_id')
-            ->join('categories', 'categories.id = products.category_id', 'left')
-            ->join('transactions', 'transactions.id = transaction_items.transaction_id')
-            ->where('DATE(transactions.transaction_date) >=', $startDate)
-            ->where('DATE(transactions.transaction_date) <=', $endDate)
-            ->where('transactions.deleted_at', null)
-            ->where('transaction_items.deleted_at', null)
-            ->where('transactions.payment_status', 'paid')
-            ->groupBy('categories.id') // Group by ID to handle same names
-            ->orderBy('total_sales', 'DESC')
-            ->findAll();
-
-        // 6. Top Products
-        $productData = $transactionItemModel
-            ->select('products.product_name, categories.category_name')
-            ->selectSum('transaction_items.quantity', 'qty')
-            ->selectSum('transaction_items.subtotal', 'revenue')
-            ->select('SUM(transaction_items.quantity * COALESCE(product_batches.purchase_price, 0)) as cogs')
-            ->join('products', 'products.id = transaction_items.product_id')
-            ->join('categories', 'categories.id = products.category_id', 'left')
-            ->join('product_batches', 'product_batches.id = transaction_items.batch_id', 'left')
-            ->join('transactions', 'transactions.id = transaction_items.transaction_id')
-            ->where('DATE(transactions.transaction_date) >=', $startDate)
-            ->where('DATE(transactions.transaction_date) <=', $endDate)
-            ->where('transactions.deleted_at', null)
-            ->where('transaction_items.deleted_at', null)
-            ->where('transactions.payment_status', 'paid')
-            ->groupBy('products.id')
-            ->orderBy('revenue', 'DESC')
+        // 5. PIUTANG LIST (Unpaid)
+        $this->orderModel->resetQuery();
+        $unpaidOrders = $this->orderModel
+            ->select('orders.no_order, clients.business_name, orders.tgl_order, orders.total_tagihan, orders.status_bayar')
+            ->join('clients', 'clients.id_client = orders.client_id') 
+            ->where('DATE(orders.tgl_order) >=', $startDate)
+            ->where('DATE(orders.tgl_order) <=', $endDate)
+            ->where('orders.status_order !=', 'batal')
+            ->where('orders.status_bayar !=', 'lunas')
+            ->orderBy('orders.total_tagihan', 'DESC')
             ->limit(10)
             ->findAll();
 
+        // 6. TOP PRODUCTS & CHART KATEGORI (Menggunakan Query Builder DB)
+        $db = \Config\Database::connect();
         $topProducts = [];
-        foreach ($productData as $prod) {
-            $rev = (float) $prod['revenue'];
-            $cogs = (float) $prod['cogs'];
-            $topProducts[] = [
-                'product_name' => $prod['product_name'],
-                'category_name' => $prod['category_name'] ?? 'Uncategorized',
-                'qty' => (int) $prod['qty'],
-                'revenue' => $rev,
-                'profit' => $rev - $cogs
-            ];
-        }
+        $categoryData = []; // Variabel baru untuk chart kategori
+        
+        if ($db->tableExists('order_items')) {
+            // A. TOP PRODUCTS
+            $topProducts = $db->table('order_items')
+                ->select('products.nama_product as product_name, SUM(order_items.qty) as qty, SUM(order_items.subtotal) as revenue')
+                ->join('orders', 'orders.id = order_items.order_id')
+                ->join('products', 'products.id_product = order_items.product_id') 
+                ->where('orders.status_order !=', 'batal')
+                ->where('DATE(orders.tgl_order) >=', $startDate)
+                ->where('DATE(orders.tgl_order) <=', $endDate)
+                ->groupBy('products.nama_product') 
+                ->orderBy('qty', 'DESC')
+                ->limit(5)
+                ->get()->getResultArray();
 
-        // 7. Cashier Performance
-        $cashierData = $transactionModel
-            ->select('users.nama_lengkap as cashier_name, COUNT(transactions.id) as total_transactions, SUM(transactions.total) as total_sales')
-            ->join('users', 'users.id = transactions.user_id', 'left')
-            ->where('DATE(transaction_date) >=', $startDate)
-            ->where('DATE(transaction_date) <=', $endDate)
-            ->where('transactions.deleted_at', null)
-            ->where('transactions.payment_status', 'paid')
-            ->groupBy('users.id')
-            ->orderBy('total_sales', 'DESC')
-            ->findAll();
+            // B. KONTRIBUSI KATEGORI (Fitur Baru)
+            // Query: Join order_items -> products -> categories -> orders
+            $categoryData = $db->table('order_items')
+                ->select('categories.category_name, SUM(order_items.subtotal) as total_sales')
+                ->join('products', 'products.id_product = order_items.product_id')
+                // Join ke tabel categories (products.category_id = categories.id)
+                ->join('categories', 'categories.id = products.category_id', 'left') 
+                ->join('orders', 'orders.id = order_items.order_id')
+                ->where('orders.status_order !=', 'batal')
+                ->where('DATE(orders.tgl_order) >=', $startDate)
+                ->where('DATE(orders.tgl_order) <=', $endDate)
+                ->groupBy('categories.category_name')
+                ->orderBy('total_sales', 'DESC')
+                ->get()->getResultArray();
+        }
 
         return $this->response->setJSON([
             'summary' => [
-                'total_sales' => (float) ($summary['total_sales'] ?? 0),
-                'total_profit' => $totalProfit,
-                'total_transactions' => (int) ($summary['total_transactions'] ?? 0),
-                'total_items' => $totalItems
+                'omset' => (float)$totalOmset,
+                'profit'  => (float)$totalProfit,
+                'cash_in' => (float)$totalCashIn,
+                'piutang' => (float)$totalPiutang,
+                'total_trx' => (int)$totalOrder
             ],
             'charts' => [
                 'daily' => $dailyChart,
-                'hourly' => $hourlyData,
-                'categories' => $categoryData
+                'categories' => $categoryData, // Data baru untuk Doughnut Chart
             ],
             'tables' => [
+                'top_clients' => $topClients,
                 'top_products' => $topProducts,
-                'cashiers' => $cashierData
+                'unpaid_list' => $unpaidOrders
             ]
+        ]);
+    }
+
+    // Placeholder untuk fitur Export
+    public function export()
+    {
+        $type = $this->request->getGet('type'); 
+        $start = $this->request->getGet('start');
+        $end = $this->request->getGet('end');
+
+        return $this->response->setJSON([
+            'status' => 'info',
+            'message' => "Fitur Export $type ($start s/d $end) akan diimplementasikan segera!"
         ]);
     }
 }

@@ -1,69 +1,48 @@
 document.addEventListener("alpine:init", () => {
     Alpine.data("reports", () => {
+        // --- 1. VARIABEL GLOBALS (Di luar return agar tidak reaktif & lebih stabil) ---
         let dailyChartInstance = null;
-        let hourlyChartInstance = null;
         let categoryChartInstance = null;
 
         return {
-            loaded: false,
+            // --- 2. STATE ---
             activeTab: 'summary',
             startDate: (() => {
                 const now = new Date();
-                return new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+                return new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString('en-CA');
             })(),
-            endDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' }),
+            endDate: new Date().toLocaleDateString('en-CA'),
+            
+            // Array untuk menyimpan index dataset yang sedang disembunyikan
+            hiddenDatasets: [], 
 
             data: {
-                summary: {
-                    total_sales: 0,
-                    total_profit: 0,
-                    total_transactions: 0,
-                    total_items: 0
-                },
-                charts: {
-                    daily: [],
-                    hourly: [],
-                    categories: []
-                },
-                tables: {
-                    top_products: [],
-                    cashiers: []
-                }
+                summary: { omset: 0, cash_in: 0, piutang: 0, total_trx: 0 },
+                charts: { daily: [], categories: [] },
+                tables: { top_clients: [], top_products: [], unpaid_list: [] }
             },
 
+            get tabIndex() {
+                if (this.activeTab === 'summary') return 0;
+                if (this.activeTab === 'market') return 1;
+                if (this.activeTab === 'finance') return 2;
+                return 0;
+            },
+
+            // --- 3. INIT ---
             async init() {
                 await this.fetchData();
-                this.loaded = true;
-
-                this.updateTabIndicator();
-
-                this.$watch('activeTab', (value) => {
-                    this.updateTabIndicator();
-
-                    if (value === 'summary') {
+                
+                // Watcher Tab
+                this.$watch('activeTab', (val) => {
+                    if (val === 'summary') {
+                        // FIX ANIMASI: Tunggu 500ms (0.5 detik) sampai tab terbuka sempurna
                         setTimeout(() => {
-                            this.renderDailyChart();
-                            this.renderHourlyChart();
-                        }, 100);
-                    } else if (value === 'products') {
-                        setTimeout(() => {
-                            this.renderCategoryChart();
-                        }, 100);
-                    }
-                });
-
-                window.addEventListener('resize', () => this.updateTabIndicator());
-            },
-
-            updateTabIndicator() {
-                this.$nextTick(() => {
-                    const activeBtn = this.$refs['tab_' + this.activeTab];
-                    const indicator = this.$refs.tabIndicator;
-
-                    if (activeBtn && indicator) {
-                        indicator.style.width = activeBtn.offsetWidth + 'px';
-                        indicator.style.left = activeBtn.offsetLeft + 'px';
-                        indicator.style.opacity = '1';
+                            window.requestAnimationFrame(() => {
+                                this.renderDailyChart();
+                                this.renderCategoryChart();
+                            });
+                        }, 100); 
                     }
                 });
             },
@@ -74,91 +53,192 @@ document.addEventListener("alpine:init", () => {
                         start_date: this.startDate,
                         end_date: this.endDate
                     });
+                    
                     const res = await fetch(`/admin/laporan/data?${params.toString()}`);
+                    if (!res.ok) throw new Error("Network response was not ok");
+                    
                     const json = await res.json();
                     this.data = json;
 
+                    // Render awal jika di tab summary
                     if (this.activeTab === 'summary') {
-                        this.renderDailyChart();
-                        this.renderHourlyChart();
-                    } else if (this.activeTab === 'products') {
-                        this.renderCategoryChart();
+                        // Gunakan requestAnimationFrame agar browser siap menggambar
+                        window.requestAnimationFrame(() => {
+                            this.renderDailyChart();
+                            this.renderCategoryChart();
+                        });
                     }
+
                 } catch (err) {
-                    console.error("Error fetching report data:", err);
+                    console.error("Gagal ambil data laporan:", err);
                 }
             },
 
-            formatRupiah(v) {
-                let val = parseFloat(v ?? 0);
-                return "Rp " + (isNaN(val) ? 0 : val).toLocaleString("id-ID");
+            // --- 4. UTILS ---
+            exportData(type) {
+                const url = `/admin/laporan/export?type=${type}&start=${this.startDate}&end=${this.endDate}`;
+                window.open(url, '_blank');
             },
 
-            formatDate(dateString) {
-                return new Date(dateString).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+            formatRupiah(val) {
+                return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val || 0);
+            },
+            
+            formatDate(dateStr) {
+                const options = { day: 'numeric', month: 'short', year: 'numeric' };
+                return new Date(dateStr).toLocaleDateString('id-ID', options);
+            },
+            
+            getChartColor(index) {
+                const colors = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+                return colors[index % colors.length];
+            },
+
+            // --- 5. LOGIC CHART & LEGEND ---
+
+            // Fungsi Toggle Legend (Omset/Profit)
+            toggleDataset(index) {
+                // Pastikan chart sudah ada
+                if (!dailyChartInstance) return;
+
+                const isVisible = dailyChartInstance.isDatasetVisible(index);
+                
+                // Toggle visibility di Chart.js
+                dailyChartInstance.setDatasetVisibility(index, !isVisible);
+                dailyChartInstance.update(); // Update tampilan
+
+                // Update state UI (agar tombol jadi abu-abu/coret)
+                // Kita gunakan teknik reassign array agar Alpine mendeteksi perubahan
+                if (isVisible) {
+                    this.hiddenDatasets = [...this.hiddenDatasets, index];
+                } else {
+                    this.hiddenDatasets = this.hiddenDatasets.filter(i => i !== index);
+                }
+            },
+
+            // Cek status hidden untuk class HTML
+            isDatasetHidden(index) {
+                return this.hiddenDatasets.includes(index);
             },
 
             renderDailyChart() {
+                const ctx = document.getElementById('dailyTrendChart');
+                
+                // Safety check: jika element tidak ada (mungkin user pindah tab cepat2), stop.
+                if (!ctx) return; 
+
+                // Reset status hidden UI
+                this.hiddenDatasets = [];
+
+                // Hancurkan chart lama agar tidak tumpang tindih
                 if (dailyChartInstance) {
                     dailyChartInstance.destroy();
                     dailyChartInstance = null;
                 }
-                const ctx = document.getElementById('dailyChart');
-                if (!ctx) return;
 
-                const labels = this.data.charts.daily.map(d => this.formatDate(d.date));
-                const revenue = this.data.charts.daily.map(d => d.revenue);
-                const profit = this.data.charts.daily.map(d => d.profit);
+                // Siapkan data
+                const labels = this.data.charts.daily ? this.data.charts.daily.map(d => {
+                    const date = new Date(d.date);
+                    return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+                }) : [];
+                
+                const revenueData = this.data.charts.daily ? this.data.charts.daily.map(d => d.revenue) : [];
+                const profitData = this.data.charts.daily ? this.data.charts.daily.map(d => d.profit) : [];
 
+                // Render Chart Baru
                 dailyChartInstance = new Chart(ctx.getContext('2d'), {
                     type: 'line',
                     data: {
                         labels: labels,
                         datasets: [
                             {
-                                label: 'Pendapatan',
-                                data: revenue,
-                                borderColor: '#6366f1',
+                                label: 'Omset (Kotor)',
+                                data: revenueData,
+                                borderColor: '#6366f1', 
                                 backgroundColor: 'rgba(99, 102, 241, 0.1)',
-                                tension: 0.4,
-                                fill: true
+                                borderWidth: 2.5,
+                                tension: 0.4, 
+                                fill: true,
+                                pointRadius: 0,
+                                pointHoverRadius: 6,
+                                pointBackgroundColor: '#6366f1',
+                                order: 2,
+                                animation: {
+                                    y: {
+                                        duration: 1000
+                                    }
+                                }
                             },
                             {
-                                label: 'Keuntungan (Profit)',
-                                data: profit,
-                                borderColor: '#10b981',
-                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                                tension: 0.4,
-                                fill: true
+                                label: 'Profit (Bersih)',
+                                data: profitData,
+                                borderColor: '#10b981', 
+                                backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                                borderWidth: 2.5,
+                                tension: 0.4, 
+                                fill: true,
+                                pointRadius: 0,
+                                pointHoverRadius: 6,
+                                pointBackgroundColor: '#10b981',
+                                order: 1,
+                                animation: {
+                                    y: {
+                                        duration: 1000
+                                    }
+                                }
                             }
                         ]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        interaction: {
-                            mode: 'index',
-                            intersect: false,
+                        // Config Animasi Global
+                        animation: {
+                            duration: 2000,
+                            easing: 'easeOutQuart'
                         },
+                        interaction: { mode: 'index', intersect: false },
                         plugins: {
+                            legend: { display: false }, // Legend bawaan MATI
                             tooltip: {
+                                backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                titleColor: '#1f2937',
+                                bodyColor: '#4b5563',
+                                borderColor: '#e5e7eb',
+                                borderWidth: 1,
+                                padding: 10,
+                                boxPadding: 6,
+                                usePointStyle: true,
                                 callbacks: {
                                     label: (context) => {
                                         let label = context.dataset.label || '';
                                         if (label) label += ': ';
-                                        if (context.parsed.y !== null) {
-                                            label += new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(context.parsed.y);
-                                        }
+                                        if (context.parsed.y !== null) label += this.formatRupiah(context.parsed.y);
                                         return label;
                                     }
                                 }
                             }
                         },
+                        layout: { padding: 0 },
                         scales: {
+                            x: {
+                                offset: false,
+                                grid: { display: false, drawBorder: false },
+                                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, align: 'inner', font: { size: 11 }, color: '#9ca3af' }
+                            },
                             y: {
                                 beginAtZero: true,
+                                border: { display: false },
+                                grid: { color: '#f3f4f6', drawBorder: false },
                                 ticks: {
-                                    callback: (value) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumSignificantDigits: 3 }).format(value)
+                                    padding: 10,
+                                    color: '#9ca3af',
+                                    font: { size: 11 },
+                                    callback: (val) => {
+                                        if(val >= 1000000) return (val/1000000) + 'jt';
+                                        if(val >= 1000) return (val/1000) + 'rb';
+                                        return val;
+                                    }
                                 }
                             }
                         }
@@ -166,76 +246,49 @@ document.addEventListener("alpine:init", () => {
                 });
             },
 
-            renderHourlyChart() {
-                if (hourlyChartInstance) {
-                    hourlyChartInstance.destroy();
-                    hourlyChartInstance = null;
-                }
-                const ctx = document.getElementById('hourlyChart');
-                if (!ctx) return;
-
-                const hours = Array.from({ length: 24 }, (_, i) => i);
-                const salesData = new Array(24).fill(0);
-
-                this.data.charts.hourly.forEach(item => {
-                    const h = parseInt(item.hour);
-                    if (h >= 0 && h < 24) salesData[h] = parseFloat(item.total);
-                });
-
-                hourlyChartInstance = new Chart(ctx.getContext('2d'), {
-                    type: 'bar',
-                    data: {
-                        labels: hours.map(h => `${h}:00`),
-                        datasets: [{
-                            label: 'Penjualan per Jam',
-                            data: salesData,
-                            backgroundColor: '#f59e0b',
-                            borderRadius: 4
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        scales: {
-                            y: { beginAtZero: true }
-                        }
-                    }
-                });
-            },
-
+            // --- RENDER DONUT CHART (Tidak Berubah Banyak) ---
             renderCategoryChart() {
-                if (categoryChartInstance) {
-                    categoryChartInstance.destroy();
-                    categoryChartInstance = null;
-                }
                 const ctx = document.getElementById('categoryChart');
                 if (!ctx) return;
 
-                const labels = this.data.charts.categories.map(c => c.category_name || 'Lainnya');
-                const data = this.data.charts.categories.map(c => c.total_sales);
+                if (categoryChartInstance) {
+                    categoryChartInstance.destroy();
+                }
+
+                if (!this.data.charts.categories || this.data.charts.categories.length === 0) return;
+
+                const labels = this.data.charts.categories.map(c => c.category_name || 'Tanpa Kategori');
+                const values = this.data.charts.categories.map(c => c.total_sales);
+                const bgColors = labels.map((_, i) => this.getChartColor(i));
 
                 categoryChartInstance = new Chart(ctx.getContext('2d'), {
                     type: 'doughnut',
                     data: {
                         labels: labels,
                         datasets: [{
-                            data: data,
-                            backgroundColor: [
-                                '#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6',
-                                '#8b5cf6', '#ef4444', '#14b8a6'
-                            ],
-                            borderWidth: 0
+                            data: values,
+                            backgroundColor: bgColors,
+                            borderWidth: 0,
+                            hoverOffset: 8
                         }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        animation: { 
+                            duration: 1500,
+                            animateScale: true,
+                            animateRotate: true 
+                        },
                         plugins: {
-                            legend: { position: 'right' }
-                        }
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => ' ' + this.formatRupiah(context.raw)
+                                }
+                            }
+                        },
+                        cutout: '70%',
                     }
                 });
             }

@@ -42,8 +42,7 @@ Dashboard Admin
                                 <span class="text-base lg:text-lg font-bold text-primary"
                                     x-text="formatRupiah(data.todaySales)"></span>
                             </div>
-                            <div
-                                class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
+                               <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
                                 <i class="fas fa-shopping-cart text-2xl text-white"></i>
                             </div>
                             <div class="lg:hidden flex items-center relative flex-shrink-0">
