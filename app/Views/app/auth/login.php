@@ -8,15 +8,15 @@ Masuk
 <main
     class="flex flex-col space-y-3 items-center justify-center min-h-screen font-secondary bg-gradient-to-br from-gray-50 to-gray-100 px-4">
     <a href="<?= base_url('/') ?>" class="flex items-center justify-center space-x-2">
-        <img src="<?= base_url('images/logo/tapkasir.png') ?>" alt="logo tapkasir" class="w-8 md:w-10">
-        <h1 class="text-lg md:text-xl font-bold text-gray-800 font-primary">Bali Art Coconut</h1>
+        <img src="<?= base_url('images/logo/logo.png') ?>" alt="logo tapkasir" class="w-15 md:w-15">
+        <h1 class="text-lg md:text-xl font-bold text-gray-800 font-primary">Bali Coconut Art</h1>
     </a>
 
     <div
         class="bg-white shadow-2xl border border-gray-200 flex flex-col md:flex-row w-full md:max-w-2xl lg:max-w-4xl rounded-2xl overflow-hidden">
 
         <div class="hidden md:flex items-center justify-center md:w-1/2 bg-gradient-to-br from-primary to-accent-2">
-            <img src="<?= base_url('images/illustration/login-illustration.png') ?>" alt="register"
+            <img src="<?= base_url('images/illustration/ilustration-login.png') ?>" alt="register"
                 class="w-full max-w-sm">
         </div>
 

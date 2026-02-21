@@ -8,15 +8,15 @@ Daftar
 <main
     class="flex flex-col space-y-3 items-center justify-center min-h-screen font-secondary bg-gradient-to-br from-gray-50 to-gray-100 px-4">
     <a href="<?= base_url('/') ?>" class="flex items-center justify-center space-x-2">
-        <img src="<?= base_url('images/logo/tapkasir.png') ?>" alt="logo tapkasir" class="w-8 md:w-10">
-        <h1 class="text-lg md:text-xl font-bold text-gray-800 font-primary">Tapkasir</h1>
+        <img src="<?= base_url('images/logo/logo.png') ?>" alt="logo tapkasir" class="w-8 md:w-15">
+        <h1 class="text-lg md:text-xl font-bold text-gray-800 font-primary">Bali Coconut Art</h1>
     </a>
 
     <div
         class="bg-white shadow-2xl border border-gray-200 flex flex-col md:flex-row w-full md:max-w-2xl lg:max-w-4xl rounded-2xl overflow-hidden">
 
         <div class="hidden md:flex items-center justify-center md:w-1/2 bg-gradient-to-br from-primary to-accent-2">
-            <img src="<?= base_url('images/illustration/register-illustration.png') ?>" alt="register"
+            <img src="<?= base_url('images/illustration/ilustration-register.png') ?>" alt="register"
                 class="w-full max-w-sm">
         </div>
 
@@ -32,7 +32,21 @@ Daftar
             <div x-data="registerApp()" class="w-full">
                 <?= $this->include('components/notifications') ?>
 
-                <form method="post" action="<?= base_url('daftar') ?>">
+                <template x-if="message">
+                    <div class="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 text-green-700 px-3 py-2.5 rounded-lg text-xs md:text-sm flex items-start gap-2 mb-4 mt-2">
+                        <i class="fas fa-check-circle text-base mt-0.5"></i>
+                        <span x-text="message" class="flex-1"></span>
+                    </div>
+                </template>
+
+                <template x-if="error">
+                    <div class="bg-gradient-to-r from-red-50 to-rose-50 border-l-4 border-red-500 text-red-700 px-3 py-2.5 rounded-lg text-xs md:text-sm flex items-start gap-2 mb-4 mt-2">
+                        <i class="fas fa-exclamation-circle text-base mt-0.5"></i>
+                        <span x-text="error" class="flex-1"></span>
+                    </div>
+                </template>
+
+                <form @submit.prevent="submit">
                     
                     <?= csrf_field() ?>
                     <div class="flex flex-col space-y-3">

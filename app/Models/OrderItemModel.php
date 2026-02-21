@@ -10,5 +10,5 @@ class OrderItemModel extends Model
     protected $primaryKey       = 'id';
     protected $returnType       = 'array';
     protected $allowedFields    = ['order_id', 'product_id', 'qty', 'harga_satuan', 'subtotal'];
-    protected $useTimestamps    = false; // Item tidak butuh timestamp detail
+    protected $useTimestamps    = false;
 }

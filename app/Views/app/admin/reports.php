@@ -5,6 +5,11 @@ Laporan Bisnis
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<style>
+    html {
+        overflow-y: scroll; /* Memaksa track scrollbar browser selalu ada */
+    }
+</style>
 <main class="">
     <div class="fixed top-0 w-full z-40">
         <?= $this->include('components/header'); ?>
@@ -72,12 +77,9 @@ Laporan Bisnis
                 </div>
             </div>
             <hr class="border-gray-200 mx-5 md:mx-8 lg:mx-8">
-    
 
             <div class="px-5 md:px-8 lg:px-8 mt-4 mb-1 w-full overflow-x-auto no-scrollbar flex md:justify-center">                
-                
                 <div class="relative bg-gray-100 p-1 rounded-lg w-full max-w-xl grid grid-cols-3">
-                    
                     <div class="absolute top-1 bottom-1 left-1 w-[calc(33.33%-0.35rem)] bg-white rounded-md shadow-sm transition-all duration-300 ease-out"
                          :style="'transform: translateX(' + (tabIndex * 100) + '%)'">
                     </div>
@@ -89,280 +91,350 @@ Laporan Bisnis
                         <span class="hidden sm:inline">Ringkasan</span>
                     </button>
 
-                    <button @click="activeTab = 'market'" 
-                        :class="activeTab === 'market' ? 'text-primary' : 'text-gray-500 hover:text-gray-700'"
+                    <button @click="activeTab = 'profit'" 
+                        :class="activeTab === 'profit' ? 'text-primary' : 'text-gray-500 hover:text-gray-700'"
                         class="relative z-10 py-2 text-sm font-bold transition-colors duration-200 flex items-center justify-center gap-2">
-                        <i class="fas fa-box-open text-sm"></i> 
-                        <span class="hidden sm:inline">Produk</span>
+                        <i class="fas fa-coins text-sm"></i> 
+                        <span class="hidden sm:inline">Detail Profit</span>
                     </button>
 
-                    <button @click="activeTab = 'finance'" 
-                        :class="activeTab === 'finance' ? 'text-primary' : 'text-gray-500 hover:text-gray-700'"
+                    <button @click="activeTab = 'customers'" 
+                        :class="activeTab === 'customers' ? 'text-primary' : 'text-gray-500 hover:text-gray-700'"
                         class="relative z-10 py-2 text-sm font-bold transition-colors duration-200 flex items-center justify-center gap-2">
-                        <i class="fas fa-file-invoice-dollar text-sm"></i> 
-                        <span class="hidden sm:inline">Keuangan</span>
+                        <i class="fas fa-users text-sm"></i> <span class="hidden sm:inline">Top Pelanggan</span>
                     </button>
-
                 </div>
             </div>
-            <div class="p-5 md:p-8 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-            <div x-show="activeTab === 'summary'" x-transition.opacity.duration.300ms class="space-y-6">
 
-            <div class="flex flex-col space-y-4">
+            <div class="p-5 md:p-8 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
+            
+            <div x-show="activeTab === 'summary'" x-transition.opacity.duration.300ms class="space-y-6">
+                    
+                    <div class="flex flex-col space-y-4">
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             
-                            <div class="bg-white rounded-xl shadow-sm flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
+                            <div class="bg-white rounded-xl shadow-md flex justify-between items-center p-4 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
                                 <div class="flex flex-col space-y-1 z-10">
                                     <span class="text-sm text-gray-500 font-medium">Total Pendapatan</span>
                                     <span class="text-lg lg:text-xl font-bold text-primary" x-text="formatRupiah(data.summary.omset)"></span>
-                                    <span class="text-[10px] text-gray-400 font-medium">
-                                    Dari <span x-text="data.summary.total_trx"></span> Transaksi
-                                </span>
                                 </div>
-                                
-                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                                <i class="fas fa-coins text-xl text-white"></i>
-                                </div>
-                                
-                                <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                                     <i class="fas fa-coins text-5xl text-blue-600/10"></i>
+                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-md text-white">
+                                    <i class="fas fa-coins text-xl"></i>
                                 </div>
                             </div>
-
-                            <div class="bg-white rounded-xl shadow-sm flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
+                            
+                            <div class="bg-white rounded-xl shadow-md flex justify-between items-center p-4 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
                                 <div class="flex flex-col space-y-1 z-10">
                                     <span class="text-sm text-gray-500 font-medium">Pembayaran Masuk</span>
                                     <span class="text-lg lg:text-xl font-bold text-emerald-600" x-text="formatRupiah(data.summary.cash_in)"></span>
                                 </div>
-                                
-                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                                <i class="fas fa-money-bill-wave text-xl text-white"></i>
-                                </div>
-                                
-                                <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                                     <i class="fas fa-money-bill-wave text-5xl text-emerald-600/10"></i>
+                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-md text-white">
+                                    <i class="fas fa-money-bill-wave text-xl"></i>
                                 </div>
                             </div>
 
-                            <div class="bg-white rounded-xl shadow-sm flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
+                            <div class="bg-white rounded-xl shadow-md flex justify-between items-center p-4 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
                                 <div class="flex flex-col space-y-1 z-10">
                                     <span class="text-sm text-gray-500 font-medium">Total Keuntungan</span>
                                     <span class="text-lg lg:text-xl font-bold text-emerald-600" x-text="formatRupiah(data.summary.profit)"></span>
-                                    
-                                    <span class="text-[10px] text-emerald-500 font-medium flex items-center gap-1" x-show="data.summary.omset > 0">
-                                        <i class="fas fa-chart-line"></i>
-                                        <span x-text="((data.summary.profit / data.summary.omset) * 100).toFixed(1) + '% Margin'"></span>
-                                    </span>
                                 </div>
-                                
-                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                                    <i class="fas fa-hand-holding-usd text-xl text-white"></i>
-                                </div>
-                                
-                                <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                                    <i class="fas fa-hand-holding-usd text-5xl text-emerald-600/10"></i>
+                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-md text-white">
+                                    <i class="fas fa-hand-holding-usd text-xl"></i>
                                 </div>
                             </div>
 
-                            <div class="bg-white rounded-xl shadow-sm flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
+                            <div class="bg-white rounded-xl shadow-md flex justify-between items-center p-4 overflow-hidden relative group hover:shadow-lg transition-all duration-300 border border-gray-100">
                                 <div class="flex flex-col space-y-1 z-10">
                                     <span class="text-sm text-gray-500 font-medium">Tagihan Pending</span>
                                     <span class="text-lg lg:text-xl font-bold text-rose-600" x-text="formatRupiah(data.summary.piutang)"></span>
                                 </div>
-                                
-                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                                <i class="fas fa-wallet text-xl text-white"></i>
-                                </div>
-                                
-                                <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                                     <i class="fas fa-wallet text-5xl text-rose-600/10"></i>
+                                <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-md text-white">
+                                    <i class="fas fa-wallet text-xl"></i>
                                 </div>
                             </div>
-
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
                             
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col lg:col-span-3">
-                        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                            <h3 class="font-bold text-gray-700 flex items-center gap-2 text-sm uppercase tracking-wide">
-                                <i class="fas fa-chart-line text-primary"></i> Tren Omset & Profit
-                            </h3>
+                        <div class="bg-white px-6 pt-6 pb-0 rounded-xl shadow-md border border-gray-100 lg:col-span-2 overflow-hidden">
+                            <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                                <h3 class="font-bold text-gray-700 text-sm uppercase tracking-wide">
+                                    Tren Pendapatan & Keuntungan
+                                </h3>
+                                <div class="flex items-center gap-6">
+                                    <button @click="toggleDataset(0)" class="flex items-center gap-2 group focus:outline-none">
+                                        <div class="w-8 h-3 border-2 border-[#6366f1] rounded-[2px] bg-[#6366f1]/5 transition-colors"
+                                             :class="isDatasetHidden(0) ? '!bg-gray-100 !border-gray-300' : ''"></div>
+                                        <span class="text-xs font-semibold text-gray-600 group-hover:text-gray-800 transition-colors"
+                                              :class="isDatasetHidden(0) ? 'line-through text-gray-400' : ''">Pendapatan</span>
+                                    </button>
+                                    <button @click="toggleDataset(1)" class="flex items-center gap-2 group focus:outline-none">
+                                        <div class="w-8 h-3 border-2 border-[#10b981] rounded-[2px] bg-[#10b981]/5 transition-colors"
+                                             :class="isDatasetHidden(1) ? '!bg-gray-100 !border-gray-300' : ''"></div>
+                                        <span class="text-xs font-semibold text-gray-600 group-hover:text-gray-800 transition-colors"
+                                              :class="isDatasetHidden(1) ? 'line-through text-gray-400' : ''">Keuntungan</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="h-80 relative w-full">
+                                <canvas id="dailyTrendChart"></canvas>
+                            </div>
                         </div>
-                        
-                        <div class="p-4 md:p-6 flex-1 min-h-[350px] relative">
-                            <canvas id="dailyTrendChart"></canvas>
-                        </div>
-                        
-                        <div class="px-6 pb-4 flex items-center justify-center gap-6 border-t border-gray-50 pt-4 text-sm">
-                            
-                            <button @click="toggleDataset(0)" 
-                                    class="flex items-center gap-2 group transition-all focus:outline-none"
-                                    :class="isDatasetHidden(0) ? 'opacity-40 grayscale' : ''">
-                                <span class="w-3 h-3 rounded-sm bg-primary group-hover:ring-2 ring-primary/30 transition-all"></span>
-                                <span class="font-semibold text-gray-600 group-hover:text-gray-800"
-                                    :class="isDatasetHidden(0) ? 'line-through' : ''">
-                                    Omset (Kotor)
-                                </span>
-                            </button>
 
-                            <button @click="toggleDataset(1)" 
-                                    class="flex items-center gap-2 group transition-all focus:outline-none"
-                                    :class="isDatasetHidden(1) ? 'opacity-40 grayscale' : ''">
-                                <span class="w-3 h-3 rounded-sm bg-emerald-500 group-hover:ring-2 ring-emerald-500/30 transition-all"></span>
-                                <span class="font-semibold text-gray-600 group-hover:text-gray-800"
-                                    :class="isDatasetHidden(1) ? 'line-through' : ''">
-                                    Profit (Bersih)
-                                </span>
-                            </button>
-                        </div>
+                        <div class="bg-white px-6 pt-6 pb-6 rounded-xl shadow-md border border-gray-100 flex flex-col">
+                            
+                            <div class="flex items-center justify-between mb-2"> 
+                                <h3 class="font-bold text-gray-700 text-sm uppercase tracking-wide">
+                                    Kontribusi Kategori
+                                </h3>
                             </div>
 
-                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
-                            <div class="flex items-center justify-between mb-1">
-                            <h3 class="font-bold text-gray-700 flex items-center gap-2 text-sm uppercase tracking-wide">
-                                <i class="fas fa-chart-pie text-primary"></i> Kontribusi Kategori
-                            </h3>
-                            </div>
-
-                            <div class="relative min-h-[200px] flex items-center justify-center -mt-4">
+                            <div class="h-60 relative w-full flex items-center justify-center mb-4">
                                 <canvas id="categoryChart"></canvas>
                                 <div x-show="!data.charts.categories || data.charts.categories.length === 0" 
                                         class="absolute inset-0 flex flex-col items-center justify-center text-gray-400"
                                         style="display: none;">
-                                    <i class="fas fa-folder-open text-3xl mb-2 text-gray-200"></i>
+                                    <img src="<?= base_url('images/illustration/nodata.png') ?>" class="w-24 h-auto mb-2 opacity-50">
                                     <span class="text-xs">Data kosong</span>
                                 </div>
                             </div>
 
-                            <div class="-mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
-                            <template x-for="(cat, index) in data.charts.categories" :key="index">
-                                <div class="flex items-center gap-2 overflow-hidden">
-                                    <span class="w-3 h-3 rounded-full flex-shrink-0 shadow-sm" 
-                                        :style="'background-color: ' + getChartColor(index)"></span>
-                                    <span x-text="cat.category_name || 'Lainnya'" 
-                                        class="text-[10px] text-gray-600 font-medium truncate"></span>
-                                </div>
-                            </template>
+                            <div class="grid grid-cols-2 gap-x-8 gap-y-3 border-t border-gray-50 pt-4 mx-auto w-fit" 
+                                 x-show="data.charts.categories && data.charts.categories.length > 0">
+                                
+                                <template x-for="(cat, index) in data.charts.categories" :key="index">
+                                    <button @click="toggleCategory(index)" 
+                                            class="flex items-center gap-2 group cursor-pointer transition-all focus:outline-none text-left"
+                                            :class="hiddenCategories.includes(index) ? 'opacity-40 grayscale' : 'hover:opacity-80'">
+                                        
+                                        <span class="w-3 h-3 rounded-full flex-shrink-0 shadow-sm transition-transform group-hover:scale-110"
+                                              :style="'background-color: ' + getChartColor(index)">
+                                        </span>
+                                        
+                                        <div class="flex flex-col leading-none min-w-0 transition-colors">
+                                            <span class="text-xs font-semibold text-gray-600 truncate max-w-[120px]" 
+                                                  :class="hiddenCategories.includes(index) ? 'line-through text-gray-400' : ''"
+                                                  x-text="cat.category_name || 'Lainnya'"></span>
+                                        </div>
+                                    </button>
+                                </template>
+
                             </div>
-                            </div>
-                <div x-show="activeTab === 'market'" x-transition.opacity.duration.300ms class="space-y-6" style="display: none;">
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                            <div class="p-5 border-b border-gray-100 bg-gray-50/50">
-                                <h3 class="font-bold text-gray-800 flex items-center">
-                                    <i class="fas fa-crown text-yellow-500 mr-2"></i> Top 5 Pelanggan
-                                </h3>
-                            </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left">
-                                    <thead class="bg-gray-50 text-gray-500 text-xs uppercase font-bold">
-                                        <tr>
-                                            <th class="px-5 py-3">Pelanggan</th>
-                                            <th class="px-5 py-3 text-center">Trx</th>
-                                            <th class="px-5 py-3 text-right">Total Belanja</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-gray-100">
-                                        <template x-for="(client, index) in data.tables.top_clients" :key="index">
-                                            <tr class="hover:bg-gray-50 transition-colors">
-                                                <td class="px-5 py-3">
-                                                    <div class="font-bold text-gray-800 text-sm" x-text="client.business_name"></div>
-                                                    <div class="text-xs text-gray-500" x-text="client.pic_name"></div>
-                                                </td>
-                                                <td class="px-5 py-3 text-center text-sm font-medium" x-text="client.total_trx"></td>
-                                                <td class="px-5 py-3 text-right font-bold text-primary text-sm" x-text="formatRupiah(client.total_spend)"></td>
+
+                        </div>
+
+                    </div> 
+                </div>
+                <div x-show="activeTab === 'profit'" x-transition.opacity.duration.300ms class="space-y-6" style="display: none;">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        
+                        <div class="lg:col-span-2 flex flex-col space-y-3">
+                            
+                            <h1 class="font-bold text-lg text-gray-700 flex items-center">
+                                <i class="fas fa-sack-dollar text-lg text-primary mr-2"></i> Profit Produk
+                            </h1>
+
+                            <div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead class="bg-primary text-white text-xs uppercase font-bold">
+                                            <tr>
+                                                <th class="px-6 py-4 rounded-tl-lg">Produk</th> 
+                                                <th class="px-6 py-4 text-center">Qty</th>
+                                                <th class="px-6 py-4 text-right">Omset</th>
+                                                <th class="px-6 py-4 text-right rounded-tr-lg">Profit Bersih</th> 
                                             </tr>
-                                        </template>
-                                        <tr x-show="data.tables.top_clients.length === 0">
-                                            <td colspan="3" class="px-5 py-8 text-center text-gray-400 text-sm italic">Belum ada data periode ini.</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 text-sm">
+                                            <template x-for="(item, index) in data.tables.product_performance" :key="index">
+                                                <tr class="hover:bg-gray-50 transition-colors">
+                                                    
+                                                    <td class="px-6 py-4 font-bold text-gray-700" x-text="item.nama_product"></td>
+                                                    
+                                                    <td class="px-6 py-4 text-center">
+                                                        <div class="flex justify-center">
+                                                            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-gray-700 font-bold text-xs shadow-sm border border-gray-200" 
+                                                                  x-text="item.terjual">
+                                                            </span>
+                                                        </div>
+                                                    </td>
+
+                                                    <td class="px-6 py-4 text-right text-gray-500" x-text="formatRupiah(item.omset)"></td>
+                                                    
+                                                    <td class="px-6 py-4 text-right">
+                                                        <div class="font-bold text-emerald-600" x-text="formatRupiah(item.profit)"></div>
+                                                        <div class="text-[10px] mt-0.5" 
+                                                             :class="(item.profit / item.omset) * 100 >= 40 ? 'text-emerald-500' : 'text-orange-500'">
+                                                            <span x-text="'Margin: ' + ((item.profit / item.omset) * 100).toFixed(0) + '%'"></span>
+                                                        </div>
+                                                    </td>
+
+                                                </tr>
+                                            </template>
+                                            
+                                            <tr x-show="!data.tables.product_performance || data.tables.product_performance.length === 0">
+                                                <td colspan="4" class="px-6 py-8 text-center text-gray-400 italic">
+                                                    Belum ada data penjualan.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                            <div class="p-5 border-b border-gray-100 bg-gray-50/50">
-                                <h3 class="font-bold text-gray-800 flex items-center">
-                                    <i class="fas fa-coconut text-brown-500 mr-2"></i> Produk Terlaris
-                                </h3>
+                        <div class="space-y-6">
+                            
+                            <div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+                                <div class="p-4 border-b border-gray-100 bg-gray-50/50">
+                                    <h3 class="font-bold text-gray-700 text-sm">Trend Profit: Event vs Regular</h3>
+                                </div>
+                                <div class="p-4">
+                                    <div class="relative h-56">
+                                        <canvas id="chartProfitTrend"></canvas>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left">
-                                    <thead class="bg-gray-50 text-gray-500 text-xs uppercase font-bold">
-                                        <tr>
-                                            <th class="px-5 py-3">Produk</th>
-                                            <th class="px-5 py-3 text-center">Qty</th>
-                                            <th class="px-5 py-3 text-right">Kontribusi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-gray-100">
-                                        <template x-for="(prod, index) in data.tables.top_products" :key="index">
-                                            <tr class="hover:bg-gray-50 transition-colors">
-                                                <td class="px-5 py-3 font-medium text-gray-800 text-sm" x-text="prod.product_name"></td>
-                                                <td class="px-5 py-3 text-center text-sm font-bold text-gray-600" x-text="prod.qty"></td>
-                                                <td class="px-5 py-3 text-right font-bold text-emerald-600 text-sm" x-text="formatRupiah(prod.revenue)"></td>
+
+                            <div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+                                <div class="p-4 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+                                    <h3 class="font-bold text-gray-700 text-sm">Profitabilitas Kategori</h3>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead class="bg-gray-50 text-gray-400 text-[10px] uppercase font-bold">
+                                            <tr>
+                                                <th class="px-4 py-2">Kategori</th>
+                                                <th class="px-4 py-2 text-right">Profit</th>
+                                                <th class="px-4 py-2 text-right">Margin</th>
                                             </tr>
-                                        </template>
-                                        <tr x-show="data.tables.top_products.length === 0">
-                                            <td colspan="3" class="px-5 py-8 text-center text-gray-400 text-sm italic">
-                                                Data produk belum tersedia.
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-50 text-xs">
+                                            <template x-for="(cat, index) in data.charts.profit_by_category" :key="index">
+                                                <tr class="hover:bg-gray-50">
+                                                    <td class="px-4 py-2 font-medium text-gray-700" x-text="cat.category_name || 'Lainnya'"></td>
+                                                    <td class="px-4 py-2 text-right font-bold text-gray-800" x-text="formatRupiah(cat.total_profit)"></td>
+                                                    <td class="px-4 py-2 text-right">
+                                                        <span class="font-bold" 
+                                                              :class="((cat.total_profit / cat.omset) * 100) >= 50 ? 'text-emerald-500' : 'text-gray-500'"
+                                                              x-text="((cat.total_profit / cat.omset) * 100).toFixed(0) + '%'"></span>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                            <tr x-show="!data.charts.profit_by_category || data.charts.profit_by_category.length === 0">
+                                                <td colspan="3" class="px-4 py-6 text-center text-gray-400 italic">Data kosong.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
+
                         </div>
+
                     </div>
                 </div>
 
-                <div x-show="activeTab === 'finance'" x-transition.opacity.duration.300ms class="space-y-6" style="display: none;">
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                        <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-red-50/30">
-                            <h3 class="font-bold text-red-600 flex items-center">
-                                <i class="fas fa-exclamation-circle mr-2"></i> Daftar Tagihan Belum Lunas (Unpaid)
+                <div x-show="activeTab === 'customers'" x-transition.opacity.duration.300ms class="space-y-6" style="display: none;">
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                        <div class="lg:col-span-2 flex flex-col space-y-3">
+                            <h3 class="font-bold text-gray-700 flex items-center gap-2 text-sm uppercase tracking-wide px-1">
+                                <i class="fas fa-list-ol text-primary"></i> Top Pelanggan
                             </h3>
-                            <span class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded font-bold uppercase tracking-wide">Prioritas Penagihan</span>
+                            
+                            <div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead class="bg-primary text-white text-xs uppercase font-bold">
+                                            <tr>
+                                                <th class="px-6 py-4 rounded-tl-lg w-10 text-center">#</th>
+                                                <th class="px-6 py-4">Nama Pelanggan</th>
+                                                <th class="px-6 py-4 text-center">Frekuensi</th>
+                                                <th class="px-6 py-4 text-right">Total Belanja</th>
+                                                <th class="px-6 py-4 rounded-tr-lg text-right">Terakhir Datang</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 text-sm">
+                                            <template x-for="(cust, index) in data.tables.top_customers" :key="index">
+                                                <tr class="hover:bg-gray-50 transition-colors">
+                                                    
+                                                    <td class="px-6 py-4 text-center font-bold text-gray-400">
+                                                        <span x-show="index === 0" class="text-yellow-500 text-lg"><i class="fas fa-crown"></i></span>
+                                                        <span x-show="index > 0" x-text="index + 1"></span>
+                                                    </td>
+                                                    
+                                                    <td class="px-6 py-4 font-bold text-gray-700" x-text="cust.customer_name"></td>
+                                                    
+                                                    <td class="px-6 py-4 text-center">
+                                                        <span class="bg-blue-50 text-blue-600 py-1 px-2.5 rounded-md text-xs font-bold border border-blue-100" 
+                                                              x-text="cust.total_trx + 'x'"></span>
+                                                    </td>
+
+                                                    <td class="px-6 py-4 text-right font-bold text-primary" x-text="formatRupiah(cust.total_spent)"></td>
+                                                    
+                                                    <td class="px-6 py-4 text-right text-gray-500 text-xs" x-text="formatDate(cust.last_order)"></td>
+
+                                                </tr>
+                                            </template>
+                                            
+                                            <tr x-show="!data.tables.top_customers || data.tables.top_customers.length === 0">
+                                                <td colspan="5" class="px-6 py-10 text-center text-gray-400 italic">
+                                                    Belum ada data pelanggan yang tercatat.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left">
-                                <thead class="bg-gray-50 text-gray-500 text-xs uppercase font-bold">
-                                    <tr>
-                                        <th class="px-6 py-3">No. Invoice</th>
-                                        <th class="px-6 py-3">Pelanggan</th>
-                                        <th class="px-6 py-3">Tanggal</th>
-                                        <th class="px-6 py-3 text-center">Status</th>
-                                        <th class="px-6 py-3 text-right">Total Tagihan</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-100">
-                                    <template x-for="(item, index) in data.tables.unpaid_list" :key="index">
-                                        <tr class="hover:bg-red-50/10 transition-colors group">
-                                            <td class="px-6 py-4 font-mono text-xs text-gray-500 group-hover:text-primary transition-colors" x-text="'#'+item.no_order"></td>
-                                            <td class="px-6 py-4 font-bold text-gray-800 text-sm" x-text="item.business_name"></td>
-                                            <td class="px-6 py-4 text-sm text-gray-600" x-text="formatDate(item.tgl_order)"></td>
-                                            <td class="px-6 py-4 text-center">
-                                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide shadow-sm"
-                                                      :class="item.status_bayar === 'dp' ? 'bg-blue-100 text-blue-700' : 'bg-red-100 text-red-700'"
-                                                      x-text="item.status_bayar === 'dp' ? 'DP' : 'BELUM BAYAR'">
-                                                </span>
-                                            </td>
-                                            <td class="px-6 py-4 text-right font-bold text-red-500 text-sm" x-text="formatRupiah(item.total_tagihan)"></td>
-                                        </tr>
-                                    </template>
-                                    <tr x-show="data.tables.unpaid_list.length === 0">
-                                        <td colspan="5" class="px-6 py-10 text-center text-gray-400">
-                                            <div class="flex flex-col items-center justify-center">
-                                                <i class="fas fa-check-circle text-4xl text-emerald-200 mb-3"></i>
-                                                <p class="text-sm">Luar biasa! Tidak ada tagihan tertunggak di periode ini.</p>
+
+                        <div class="flex flex-col space-y-3">
+                            <h3 class="font-bold text-gray-700 flex items-center gap-2 text-sm uppercase tracking-wide px-1">
+                                <i class="fas fa-user-clock text-rose-500"></i> Pelanggan Hilang
+                            </h3>
+
+                            <div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden flex flex-col h-full">
+                                <div class="p-4 border-b border-gray-50 bg-rose-50/30">
+                                    <p class="text-xs text-gray-500 leading-relaxed">
+                                        Pelanggan di bawah ini dulu pernah beli, tapi sudah lebih dari 30 hari tidak kembali. <span class="font-bold text-rose-500">Hubungi mereka!</span>
+                                    </p>
+                                </div>
+                                
+                                <div class="divide-y divide-gray-50 overflow-y-auto max-h-[400px]">
+                                    <template x-for="lost in data.tables.lost_customers" :key="lost.customer_name">
+                                        <div class="p-4 hover:bg-gray-50 transition-colors group">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <h4 class="font-bold text-gray-700 text-sm" x-text="lost.customer_name"></h4>
+                                                    <p class="text-[10px] text-gray-400 mt-1">
+                                                        Terakhir: <span x-text="formatDate(lost.last_order)"></span>
+                                                    </p>
+                                                </div>
+                                                <div class="text-right">
+                                                    <span class="block text-xs font-bold text-gray-600" x-text="formatRupiah(lost.total_spent)"></span>
+                                                </div>
                                             </div>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                                            
+                                            <a :href="'https://api.whatsapp.com/send?text=Halo ' + encodeURIComponent(lost.customer_name) + ', apa kabar? Sudah lama nih tidak mampir ke toko, kami ada menu baru lho!'" 
+                                               target="_blank"
+                                               class="mt-3 w-full py-1.5 text-xs font-bold text-primary bg-primary/5 hover:bg-primary hover:text-white rounded border border-primary/20 transition-all flex items-center justify-center gap-2 cursor-pointer no-underline">
+                                                <i class="fab fa-whatsapp text-lg"></i> Sapa Pelanggan
+                                            </a>
+                                        </div>
+                                    </template>
+
+                                    <div x-show="!data.tables.lost_customers || data.tables.lost_customers.length === 0" class="p-8 text-center">
+                                    <div class="w-12 h-12 bg-blue-50 text-primary rounded-full flex items-center justify-center mx-auto mb-2">
+                                        <i class="fas fa-mug-hot text-xl"></i>
+                                    </div>
+                                    <p class="text-xs text-gray-500">Aman, tidak ada pelanggan yang hilang.</p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
+
                     </div>
                 </div>
 

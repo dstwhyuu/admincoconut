@@ -4,8 +4,8 @@
 <main
     class="flex flex-col space-y-4 items-center justify-center min-h-screen font-secondary bg-gradient-to-br from-gray-50 to-gray-100 px-4">
     <a href="<?= base_url('/') ?>" class="flex items-center justify-center space-x-2">
-        <img src="<?= base_url('images/logo/tapkasir.png') ?>" alt="logo tapkasir" class="w-8 md:w-10">
-        <h1 class="text-lg md:text-xl font-bold text-gray-800 font-primary">Tapkasir</h1>
+        <img src="<?= base_url('images/logo/logo.png') ?>" alt="logo tapkasir" class="w-8 md:w-10">
+        <h1 class="text-lg md:text-xl font-bold text-gray-800 font-primary">Bali Coconut Art</h1>
     </a>
 
     <div class="bg-white shadow-2xl border border-gray-200 flex flex-col w-full max-w-md rounded-2xl overflow-hidden p-6 md:p-8"
@@ -21,6 +21,13 @@
                 Masukkan email Anda dan kami akan mengirimkan link untuk reset password
             </p>
         </div>
+
+        <?php if (session()->getFlashdata('error')) : ?>
+            <div class="bg-gradient-to-r from-red-50 to-rose-50 border-l-4 border-red-500 text-red-700 px-3 py-2.5 rounded-lg text-xs md:text-sm flex items-start gap-2 mb-4">
+                <i class="fas fa-exclamation-circle text-base mt-0.5"></i>
+                <span class="flex-1"><?= session()->getFlashdata('error') ?></span>
+            </div>
+        <?php endif; ?>
 
         <template x-if="message">
             <div

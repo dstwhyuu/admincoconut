@@ -136,10 +136,6 @@ class OrderController extends BaseController
             'unpaid_total' => $unpaidTotal
         ];
         
-        $queryHutang = $db->query("SELECT SUM(total_tagihan - jumlah_uang_muka) as sisa FROM orders WHERE status_bayar != 'lunas'");
-        $rowHutang = $queryHutang->getRow();
-        $stats['unpaid_total'] = $rowHutang->sisa ?? 0;
-
         $data = [
             'title' => 'Manajemen Order',
             'orders' => $dataOrders,
@@ -197,8 +193,6 @@ class OrderController extends BaseController
             'client_id'         => $json->client_id,
             'order_type'        => $json->type,
             'tgl_order'         => $json->date,
-            'event_time_start'  => null,
-            'event_time_end'    => null,
             'catatan'           => $json->notes,
             'total_tagihan'     => $grandTotal,
             'jumlah_uang_muka'  => $dp,

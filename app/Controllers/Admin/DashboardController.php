@@ -3,59 +3,127 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
-use App\Models\OrderModel;
-use App\Models\ClientModel;
-use App\Models\ProductModel;
 
 class DashboardController extends BaseController
 {
-    protected $orderModel;
-    protected $clientModel;
-    protected $productModel;
-
-    public function __construct()
-    {
-        $this->orderModel = new OrderModel();
-        $this->clientModel = new ClientModel();
-        $this->productModel = new ProductModel();
-    }
-
     public function index()
     {
-        // 1. Ambil Statistik Ringkas
-        $totalOrder = $this->orderModel->countAllResults();
-        
-        // Hitung Omzet (Pakai kolom 'total_tagihan', BUKAN 'grand_total')
-        $omzet = $this->orderModel
-            ->selectSum('total_tagihan') // <--- INI KUNCI PERBAIKANNYA
-            ->first()['total_tagihan'] ?? 0;
+        return view('app/admin/dashboard');
+    }
 
-        // Hitung Piutang (Yang belum lunas)
-        $piutang = $this->orderModel
-            ->where('status_bayar !=', 'lunas')
-            ->selectSum('total_tagihan')
-            ->first()['total_tagihan'] ?? 0;
-            // Catatan: Jika mau lebih detail dikurangi DP, logicnya bisa ditambah nanti.
+    public function data()
+    {
+        try {
+            $db = \Config\Database::connect();
+            
+            $today = date('Y-m-d');
+            $startMonth = date('Y-m-01');
+            $endMonth = date('Y-m-t');
 
-        // Ambil 5 Order Terbaru (Pakai kolom 'id', BUKAN 'id_order')
-        $recentOrders = $this->orderModel
-            ->select('orders.*, clients.business_name')
-            ->join('clients', 'clients.id_client = orders.client_id')
-            ->orderBy('orders.id', 'DESC') // <--- UPDATE INI JUGA
-            ->limit(5)
-            ->findAll();
+            // ==========================================
+            // 1. KARTU STATISTIK ATAS
+            // ==========================================
+            $q1 = $db->query("SELECT SUM(total_tagihan) as total FROM orders WHERE tgl_order = ? AND status_order != 'batal'", [$today])->getRow();
+            $todaySales = ($q1 && $q1->total) ? (float)$q1->total : 0;
+                
+            $q2 = $db->query("SELECT COUNT(id) as total FROM orders WHERE tgl_order = ? AND status_order != 'batal'", [$today])->getRow();
+            $todayOrders = ($q2 && $q2->total) ? (int)$q2->total : 0;
 
-        $data = [
-            'title' => 'Dashboard',
-            'stats' => [
-                'total_order' => $totalOrder,
-                'omzet' => $omzet,
-                'piutang' => $piutang,
-                'total_client' => $this->clientModel->countAllResults(),
-            ],
-            'recent_orders' => $recentOrders
-        ];
+            $q3 = $db->query("SELECT COUNT(id) as total FROM orders WHERE status_order NOT IN ('selesai', 'batal')")->getRow();
+            $activeOrders = ($q3 && $q3->total) ? (int)$q3->total : 0;
 
-        return view('app/admin/dashboard', $data);
+            $q4 = $db->query("SELECT SUM(total_tagihan - jumlah_uang_muka) as total FROM orders WHERE status_bayar != 'lunas' AND status_order != 'batal'")->getRow();
+            $totalPiutang = ($q4 && $q4->total) ? (float)$q4->total : 0;
+
+            // ==========================================
+            // 2. GRAFIK TREN 7 HARI
+            // ==========================================
+            $labels = []; 
+            $totals = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $date = date('Y-m-d', strtotime("-$i days"));
+                $labels[] = date('d M', strtotime($date));
+                
+                $qTrend = $db->query("SELECT SUM(total_tagihan) as total FROM orders WHERE tgl_order = ? AND status_order != 'batal'", [$date])->getRow();
+                $totals[] = ($qTrend && $qTrend->total) ? (float)$qTrend->total : 0;
+            }
+
+            // ==========================================
+            // 3. TOP PRODUK (dengan gambar)
+            // ==========================================
+            $topProducts = [];
+            if ($db->tableExists('order_items')) {
+                $sqlTop = "SELECT 
+                            p.nama_product as name, 
+                            c.category_name, 
+                            SUM(oi.qty) as total_sold, 
+                            p.price_regular as price,
+                            p.image as image
+                           FROM order_items oi
+                           JOIN products p ON p.id_product = oi.product_id
+                           LEFT JOIN categories c ON c.id = p.category_id
+                           JOIN orders o ON o.id = oi.order_id
+                           WHERE o.tgl_order >= ? AND o.tgl_order <= ? 
+                           AND o.status_order != 'batal' 
+                           GROUP BY p.id_product
+                           ORDER BY total_sold DESC
+                           LIMIT 6";
+                $topProducts = $db->query($sqlTop, [$startMonth, $endMonth])->getResultArray();
+                
+                // Format URL gambar sesuai dengan penyimpanan (folder uploads/products/)
+                foreach ($topProducts as &$product) {
+                    if (!empty($product['image'])) {
+                        $product['photo'] = base_url('uploads/products/' . $product['image']);
+                    } else {
+                        $product['photo'] = null;
+                    }
+                    unset($product['image']); // Hapus field asli
+                }
+            }
+
+            // ==========================================
+            // 4. GRAFIK STATUS PEMBAYARAN
+            // ==========================================
+            $qLunas = $db->query("SELECT COUNT(id) as total FROM orders WHERE status_bayar = 'lunas' AND status_order != 'batal' AND tgl_order >= ? AND tgl_order <= ?", [$startMonth, $endMonth])->getRow();
+            $lunas = ($qLunas && $qLunas->total) ? (int)$qLunas->total : 0;
+
+            $qDp = $db->query("SELECT COUNT(id) as total FROM orders WHERE status_bayar = 'dp' AND status_order != 'batal' AND tgl_order >= ? AND tgl_order <= ?", [$startMonth, $endMonth])->getRow();
+            $dp = ($qDp && $qDp->total) ? (int)$qDp->total : 0;
+
+            $qBelum = $db->query("SELECT COUNT(id) as total FROM orders WHERE status_bayar = 'belum_bayar' AND status_order != 'batal' AND tgl_order >= ? AND tgl_order <= ?", [$startMonth, $endMonth])->getRow();
+            $belum = ($qBelum && $qBelum->total) ? (int)$qBelum->total : 0;
+
+            // ==========================================
+            // 5. TRANSAKSI TERAKHIR
+            // ==========================================
+            $recentTransactions = $db->query("SELECT 
+                                                o.tgl_order as transaction_date, 
+                                                c.business_name as customer_name, 
+                                                o.status_order, 
+                                                o.status_bayar, 
+                                                o.total_tagihan as total 
+                                              FROM orders o 
+                                              LEFT JOIN clients c ON c.id_client = o.client_id 
+                                              ORDER BY o.id DESC LIMIT 5")->getResultArray();
+
+            return $this->response->setJSON([
+                'todaySales' => $todaySales,
+                'todayOrders' => $todayOrders,
+                'activeOrders' => $activeOrders,
+                'totalPiutang' => $totalPiutang,
+                'labels' => $labels,
+                'totals' => $totals,
+                'paymentStatus' => [$lunas, $dp, $belum],
+                'topProducts' => $topProducts,
+                'recentTransactions' => $recentTransactions
+            ]);
+
+        } catch (\Throwable $e) {
+            log_message('error', $e->getMessage());
+            return $this->response->setStatusCode(500)->setJSON([
+                'error' => $e->getMessage(),
+                'line' => $e->getLine()
+            ]);
+        }
     }
 }

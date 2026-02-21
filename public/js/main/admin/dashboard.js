@@ -1,129 +1,203 @@
 document.addEventListener("alpine:init", () => {
-  Alpine.data("dashboard", () => ({
-    loaded: false,
-    autoRefresh: true,
-    _autoRefreshTimer: null,
-    salesChart: null,
-    hourlySalesChart: null,
-    data: {
-      todaySales: 0,
-      todayTransactions: 0,
-      todayItemsSold: 0,
-      productNeedRestock: 0,
-      labels: [],
-      totals: [],
-      hourlyLabels: [],
-      hourlyTotals: [],
-      topProducts: [],
-      recentTransactions: [],
-    },
-    async init() {
-      try {
-        await this.fetchDataAndRender();
-        this.loaded = true;
-        if (this.autoRefresh) this.startAuto();
-      } catch (err) {
-        console.error("Gagal memuat data dashboard:", err);
-      }
-    },
+  Alpine.data("dashboard", () => {
+    // Variabel chart di luar return agar aman dari bentrok Alpine
+    let salesChartInstance = null;
+    let paymentStatusChartInstance = null;
 
-    async fetchDataAndRender() {
-      try {
-        const res = await fetch(`/admin/dashboard/data`);
-        const json = await res.json();
+    return {
+      loaded: false,
+      autoRefresh: true,
+      _autoRefreshTimer: null,
+      data: {
+        todaySales: 0,
+        todayOrders: 0,
+        activeOrders: 0,
+        totalPiutang: 0,
+        labels: [],
+        totals: [],
+        paymentStatus: [0, 0, 0],
+        topProducts: [],
+        recentTransactions: [],
+      },
+      
+      async init() {
+        try {
+          await this.fetchDataAndRender();
+          this.loaded = true;
+          if (this.autoRefresh) this.startAuto();
+        } catch (err) {
+          console.error("Gagal memuat data dashboard:", err);
+        }
+      },
 
-        this.data = {
-          todaySales: json.todaySales,
-          todayTransactions: json.todayTransactions,
-          todayItemsSold: json.todayItemsSold,
-          productNeedRestock: json.productNeedRestock,
-          labels: json.labels,
-          totals: json.totals,
-          hourlyLabels: json.hourlyLabels,
-          hourlyTotals: json.hourlyTotals,
-          topProducts: json.topProducts,
-          recentTransactions: json.recentTransactions,
-        };
+      async fetchDataAndRender() {
+        try {
+          const res = await fetch(API_DASHBOARD_URL);
+          if (!res.ok) throw new Error("Gagal mengambil data dari server");
+          
+          const json = await res.json();
 
-        this.renderCharts();
-      } catch (err) {
-        console.error("Gagal memuat data dashboard:", err);
-      }
-    },
-    formatRupiah(v) {
-      return "Rp " + parseFloat(v ?? 0).toLocaleString("id-ID");
-    },
-    renderCharts() {
-      const data = this.data;
+          this.data = {
+            todaySales: json.todaySales ?? 0,
+            todayOrders: json.todayOrders ?? 0,
+            activeOrders: json.activeOrders ?? 0,
+            totalPiutang: json.totalPiutang ?? 0,
+            labels: json.labels ?? [],
+            totals: json.totals ?? [],
+            paymentStatus: json.paymentStatus ?? [0, 0, 0],
+            topProducts: json.topProducts ?? [],
+            recentTransactions: json.recentTransactions ?? [],
+          };
 
-      try {
-        if (this.salesChart) this.salesChart.destroy();
-      } catch (e) {}
-      try {
-        if (this.hourlySalesChart) this.hourlySalesChart.destroy();
-      } catch (e) {}
+          this.renderCharts();
+        } catch (err) {
+          console.error("Gagal memuat data dashboard:", err);
+        }
+      },
 
-      const salesCtx = document.getElementById("salesChart").getContext("2d");
-      this.salesChart = new Chart(salesCtx, {
-        type: "bar",
-        data: {
-          labels: data.labels,
-          datasets: [
-            {
-              type: "bar",
-              label: "Total Penjualan (Rp)",
-              data: data.totals,
-              backgroundColor: "rgba(99,102,241,0.3)",
-              borderColor: "rgba(99,102,241,1)",
-              borderWidth: 1,
-              borderRadius: 6,
+      formatRupiah(v) {
+        return "Rp " + parseFloat(v ?? 0).toLocaleString("id-ID");
+      },
+
+      renderCharts() {
+        // Tunggu canvas tersedia di HTML
+        if (!document.getElementById('salesChart') || !document.getElementById('paymentStatusChart')) {
+          setTimeout(() => this.renderCharts(), 100);
+          return;
+        }
+
+        const data = this.data;
+
+        // ==========================================
+        // 1. GRAFIK TREN (Bar + Line)
+        // ==========================================
+        if (salesChartInstance) {
+          // Update halus jika auto-refresh berjalan (tanpa reset agar tidak kedip)
+          salesChartInstance.data.labels = data.labels;
+          salesChartInstance.data.datasets[0].data = data.totals;
+          salesChartInstance.data.datasets[1].data = data.totals;
+          salesChartInstance.update();
+        } else {
+          const salesCtx = document.getElementById("salesChart").getContext("2d");
+          
+          // TRIK SAKTI 1: Isi chart dengan array 0 terlebih dahulu
+          const initialZeroData = data.totals.map(() => 0);
+
+          salesChartInstance = new Chart(salesCtx, {
+            type: "bar",
+            data: {
+              labels: data.labels,
+              datasets: [
+                {
+                  type: "bar",
+                  label: "Omset (Rp)",
+                  data: initialZeroData, // Pake data 0 dulu
+                  backgroundColor: "rgba(99,102,241,0.3)",
+                  borderColor: "rgba(99,102,241,1)",
+                  borderWidth: 1,
+                  borderRadius: 4,
+                },
+                {
+                  type: "line",
+                  label: "Garis Tren",
+                  data: initialZeroData, // Pake data 0 dulu
+                  borderColor: "rgba(16, 185, 129, 1)",
+                  backgroundColor: "rgba(16, 185, 129, 0.1)",
+                  borderWidth: 2,
+                  tension: 0.3,
+                  pointRadius: 4,
+                },
+              ],
             },
-            {
-              type: "line",
-              label: "Tren Penjualan",
-              data: data.totals,
-              borderColor: "rgba(16,185,129,1)",
-              backgroundColor: "rgba(16,185,129,0.1)",
-              borderWidth: 2,
-              tension: 0.4,
-              pointRadius: 4,
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 1500, easing: 'easeOutQuart' },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: function(value) { return 'Rp ' + value.toLocaleString('id-ID'); }
+                  }
+                }
+              }
             },
-          ],
-        },
-        options: {
-          responsive: true,
-        },
-      });
+          });
 
-      const hourlyCtx = document.getElementById("hourlySalesChart").getContext("2d");
-      this.hourlySalesChart = new Chart(hourlyCtx, {
-        type: "bar",
-        data: {
-          labels: data.hourlyLabels,
-          datasets: [
-            {
-              label: "Penjualan Per Jam (Rp)",
-              data: data.hourlyTotals,
-              backgroundColor: "rgba(245, 158, 11, 0.5)",
-              borderColor: "rgba(245, 158, 11, 1)",
-              borderWidth: 1,
-              borderRadius: 4,
+          setTimeout(() => {
+            if (salesChartInstance) {
+              salesChartInstance.data.datasets[0].data = data.totals;
+              salesChartInstance.data.datasets[1].data = data.totals;
+              salesChartInstance.update();
+            }
+          }, 50);
+        }
+
+        // ==========================================
+        // 2. GRAFIK STATUS PEMBAYARAN (Doughnut)
+        // ==========================================
+        if (paymentStatusChartInstance) {
+          paymentStatusChartInstance.data.datasets[0].data = data.paymentStatus;
+          paymentStatusChartInstance.update();
+        } else {
+          const paymentCtx = document.getElementById("paymentStatusChart").getContext("2d");
+          const initialZeroPie = data.paymentStatus.map(() => 0);
+
+          paymentStatusChartInstance = new Chart(paymentCtx, {
+            type: "doughnut",
+            data: {
+              labels: ["Lunas", "DP", "Belum Bayar"],
+              datasets: [{
+                data: initialZeroPie, // Pake data 0 dulu
+                backgroundColor: ["#10B981", "#F59E0B", "#EF4444"],
+                hoverOffset: 4
+              }],
             },
-          ],
-        },
-        options: {
-          responsive: true,
-        },
-      });
-    },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 1500, easing: 'easeOutQuart' },
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { boxWidth: 20, padding: 15, font: { size: 12 } }
+                }
+              },
+              layout: { padding: { bottom: 10 } },
+            },
+          });
 
-    startAuto() {
-      this._autoRefreshTimer = setInterval(() => {
-        this.fetchDataAndRender();
-      }, 30000);
-    },
-    destroy() {
-      if (this._autoRefreshTimer) clearInterval(this._autoRefreshTimer);
-    },
-  }));
+          // Suntik data aslinya dengan jeda yang sama
+          setTimeout(() => {
+            if (paymentStatusChartInstance) {
+              paymentStatusChartInstance.data.datasets[0].data = data.paymentStatus;
+              paymentStatusChartInstance.update();
+            }
+          }, 150);
+        }
+      },
+
+      startAuto() {
+        if (this._autoRefreshTimer) clearInterval(this._autoRefreshTimer);
+        this._autoRefreshTimer = setInterval(() => {
+          this.fetchDataAndRender();
+        }, 30000); 
+      },
+      
+      destroy() {
+        if (this._autoRefreshTimer) {
+          clearInterval(this._autoRefreshTimer);
+          this._autoRefreshTimer = null;
+        }
+        if (salesChartInstance) {
+          salesChartInstance.destroy();
+          salesChartInstance = null;
+        }
+        if (paymentStatusChartInstance) {
+          paymentStatusChartInstance.destroy();
+          paymentStatusChartInstance = null;
+        }
+      },
+    };
+  });
 });

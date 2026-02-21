@@ -125,7 +125,7 @@ class AuthController extends BaseController
             if (!$this->validate([
                 'nama_lengkap' => 'required',
                 'email'        => 'required|valid_email|is_unique[users.email]',
-                'password'     => 'required|min_length(6)'
+                'password'     => 'required|min_length[6]'
             ])) {
                 return $this->response->setJSON([
                     'success' => false,
@@ -173,13 +173,114 @@ class AuthController extends BaseController
         return redirect()->to('/');
     }
     
-    // Fitur Forgot Password dibiarkan standar (tidak diubah drastis)
-    public function forgotPassword() { return view('app/auth/forgot-password'); }
-    public function sendResetLink() { 
-        // Biarkan kosong atau copas logika lama jika butuh, 
-        // untuk login/dashboard ini tidak kritikal.
-        return $this->response->setJSON(['success'=>false, 'message'=>'Fitur belum aktif', 'csrf_token' => csrf_hash()]); 
+   // =========================================================================
+    // LUPA PASSWORD & RESET PASSWORD
+    // =========================================================================
+    public function forgotPassword() 
+    { 
+        return view('app/auth/forgot-password'); 
     }
-    public function resetPassword($token) { return redirect()->to('/'); }
-    public function attemptReset() { return redirect()->to('/'); }
+
+    public function sendResetLink() 
+    { 
+        $email = $this->request->getPost('email');
+        $userModel = new UserModel();
+        $user = $userModel->where('email', $email)->first();
+
+        if (!$user) {
+            // Tetap return success agar tidak ada celah keamanan (orang menebak email)
+            return $this->response->setJSON(['success' => true, 'message' => 'Jika email terdaftar, link reset telah dikirim.', 'csrf_token' => csrf_hash()]);
+        }
+
+        // Buat token acak
+        $token = bin2hex(random_bytes(32));
+        $resetModel = new PasswordResetModel();
+        
+        // Hapus token lama si user jika ada, lalu insert yang baru
+        $resetModel->where('email', $email)->delete();
+        $resetModel->insert([
+            'email' => $email, 
+            'token' => $token, 
+            'created_at' => date('Y-m-d H:i:s')
+        ]);
+
+        $resetLink = base_url('reset-password/' . $token);
+
+        // --- PROSES KIRIM EMAIL ---
+        $emailService = \Config\Services::email();
+        $emailService->setTo($email);
+        $emailService->setSubject('Reset Password - Bali Coconut Art');
+        
+        // Wajib set mailtype ke HTML
+        $emailService->setMailType('html'); 
+        
+        // Panggil template email yang baru dibuat, sambil mengirimkan $nama dan $link
+        $emailView = view('email/reset_password', [
+            'nama' => $user['nama_lengkap'] ?? 'Pengguna', // Ambil nama dari database
+            'link' => $resetLink
+        ]);
+        
+        $emailService->setMessage($emailView);
+        
+        if ($emailService->send()) {
+            return $this->response->setJSON(['success' => true, 'message' => 'Link reset password telah dikirim ke email Anda.', 'csrf_token' => csrf_hash()]);
+        } else {
+            // JALUR PINTAS LOCALHOST (Tetap dipertahankan agar bisa testing tanpa setting SMTP)
+            return $this->response->setJSON([
+                'success' => true, 
+                'message' => 'Pesan Developer: SMTP belum disetting. Silakan copy link ini untuk testing: ' . $resetLink, 
+                'csrf_token' => csrf_hash()
+            ]);
+        }
+    }
+
+    // 1. Fungsi menampilkan halaman form reset (Metode GET)
+    public function resetPassword($token = null) 
+    { 
+        $resetModel = new PasswordResetModel();
+
+        if (!$token) return redirect()->to('/lupa-password');
+        
+        $resetData = $resetModel->where('token', $token)->first();
+        if (!$resetData) {
+            return redirect()->to('/lupa-password')->with('error', 'Token reset password tidak valid atau sudah kadaluarsa.');
+        }
+
+        return view('app/auth/reset-password', ['token' => $token]);
+    }
+
+    // 2. Fungsi memproses penggantian password (Metode POST yang dicari oleh sistemmu)
+    public function attemptReset() 
+    { 
+        $resetModel = new PasswordResetModel();
+        
+        $postToken = $this->request->getPost('token');
+        $password = $this->request->getPost('password');
+        $passwordConfirm = $this->request->getPost('password_confirmation');
+
+        if (strlen($password) < 8 || $password !== $passwordConfirm) {
+             return $this->response->setJSON(['success' => false, 'message' => 'Password tidak cocok atau kurang dari 8 karakter.', 'csrf_token' => csrf_hash()]);
+        }
+
+        $resetData = $resetModel->where('token', $postToken)->first();
+        if (!$resetData) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Token tidak valid atau sudah kadaluarsa.', 'csrf_token' => csrf_hash()]);
+        }
+
+        // Update Password di tabel User
+        $userModel = new UserModel();
+        $userModel->where('email', $resetData['email'])
+                  ->set(['password' => password_hash($password, PASSWORD_BCRYPT)])
+                  ->update();
+
+        // Hapus token di database agar tidak bisa dipakai ulang
+        $resetModel->where('email', $resetData['email'])->delete();
+
+        return $this->response->setJSON([
+            'success' => true, 
+            'message' => 'Password berhasil diubah. Anda akan diarahkan ke halaman login...', 
+            'redirect' => '/', 
+            'csrf_token' => csrf_hash()
+        ]);
+    }
 }

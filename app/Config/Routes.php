@@ -31,13 +31,14 @@ $routes->group('admin', ['filter' => 'login'], function ($routes) {
     
     // DASHBOARD
     $routes->get('dashboard', [DashboardController::class, 'index'], ['as' => 'admin.dashboard']);
+    $routes->get('dashboard/data', [DashboardController::class, 'data']);
 
     $routes->get('laporan', 'Admin\ReportController::index');
     $routes->get('laporan/data', 'Admin\ReportController::data'); 
     $routes->get('laporan/export', 'Admin\ReportController::export');
 
     // ====================================================
-    // 1. MANAJEMEN PRODUK (KEMBALI KE NAMA FUNGSI ASLI)
+    // 1. MANAJEMEN PRODUK 
     // ====================================================
     $routes->get('product', [ProductController::class, 'index']);
 

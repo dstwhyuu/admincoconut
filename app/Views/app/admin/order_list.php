@@ -114,7 +114,7 @@ Manajemen Order
                     <div class="flex flex-col space-y-1 z-10">
                         <span class="text-sm text-gray-500 font-medium">Pending Payment</span>
                         <span class="text-lg lg:text-xl font-bold text-rose-600">
-                           <?= number_format($stats['unpaid_total'] / 1000000, 1) ?> Jt
+                            Rp <?= number_format($stats['unpaid_total'], 0, ',', '.') ?>
                         </span>
                     </div>
                     
