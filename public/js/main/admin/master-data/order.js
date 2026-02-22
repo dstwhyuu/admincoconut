@@ -249,13 +249,6 @@ document.addEventListener('alpine:init', () => {
                     currentPag.innerHTML = newPag ? newPag.innerHTML : '';
                 }
 
-                const newStats = doc.getElementById('order-stats-container');
-                const currentStats = document.getElementById('order-stats-container');
-                
-                if (newStats && currentStats) {
-                    currentStats.innerHTML = newStats.innerHTML;
-                }
-
             } catch (error) {
                 console.error('Error fetching data:', error);
                 this.showToast('Gagal memuat data', 'error');

@@ -4,6 +4,7 @@ document.addEventListener('alpine:init', () => {
         clients: [],
         types: [],
         searchQuery: '',
+        isSaving: false,
 
         // --- DATA FITUR BARU (DETAIL & HARGA) ---
         openDetailModal: false,
@@ -261,6 +262,9 @@ document.addEventListener('alpine:init', () => {
             };
         },
         async saveClient() {
+            if (this.isSaving) return;
+            this.isSaving = true;
+
             const fd = new FormData();
             Object.keys(this.formClient).forEach(key => {
                 fd.append(key, this.formClient[key] || '');
@@ -276,7 +280,10 @@ document.addEventListener('alpine:init', () => {
                 } else {
                     this.showToast(data.message || 'Gagal menyimpan data', 'error');
                 }
-            } catch (e) { this.showToast('Error sistem', 'error'); }
+            } catch (e) { this.showToast('Error sistem', 'error'); 
+            } finally {
+                this.isSaving = false;
+            }
         },
 
         // ==================================================================
@@ -293,6 +300,9 @@ document.addEventListener('alpine:init', () => {
             this.openTypeModal = true;
         },
         async saveType() {
+            if (this.isSaving) return;
+            this.isSaving = true;
+
             const fd = new FormData();
             fd.append('id', this.formType.id || '');
             fd.append('type_name', this.formType.type_name);
@@ -308,7 +318,10 @@ document.addEventListener('alpine:init', () => {
                 } else {
                     this.showToast('Gagal menyimpan tipe', 'error');
                 }
-            } catch (e) { this.showToast('Error sistem', 'error'); }
+            } catch (e) { this.showToast('Error sistem', 'error'); 
+            } finally {
+                this.isSaving = false;
+            }
         },
 
         // ==================================================================

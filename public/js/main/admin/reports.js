@@ -157,13 +157,19 @@ document.addEventListener("alpine:init", () => {
                 this.hiddenDatasets = [];
                 if (dailyChartInstance) { dailyChartInstance.destroy(); dailyChartInstance = null; }
 
-                const labels = this.data.charts.daily ? this.data.charts.daily.map(d => {
+                let labels = this.data.charts.daily ? this.data.charts.daily.map(d => {
                     const date = new Date(d.date);
                     return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
                 }) : [];
                 
-                const revenueData = this.data.charts.daily ? this.data.charts.daily.map(d => d.revenue) : [];
-                const profitData = this.data.charts.daily ? this.data.charts.daily.map(d => d.profit) : [];
+                let revenueData = this.data.charts.daily ? this.data.charts.daily.map(d => d.revenue) : [];
+                let profitData = this.data.charts.daily ? this.data.charts.daily.map(d => d.profit) : [];
+
+                if (labels.length === 0) {
+                    labels = ['Tgl 1', 'Tgl 5', 'Tgl 10', 'Tgl 15', 'Tgl 20', 'Tgl 25', 'Tgl 30']; 
+                    revenueData = [null, null, null, null, null, null, null];
+                    profitData = [null, null, null, null, null, null, null];
+                }
 
                 dailyChartInstance = new Chart(ctx.getContext('2d'), {
                     type: 'line',
@@ -218,10 +224,11 @@ document.addEventListener("alpine:init", () => {
                         scales: {
                             x: {
                                 grid: { display: false, drawBorder: false },
-                                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7, align: 'center', font: { size: 10 }, color: '#9ca3af', padding: 1 }
+                                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7, align: 'center', font: { size: 10 }, color: '#9ca3af', padding: 5 }
                             },
                             y: {
                                 beginAtZero: true,
+                                suggestedMax: 1000000,
                                 border: { display: false },
                                 grace: '5%',
                                 grid: { color: '#f3f4f6', drawBorder: false, tickLength: 0, lineWidth: 2 },

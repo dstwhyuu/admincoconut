@@ -18,5 +18,6 @@ class UserModel extends Model
         'name',
         'email',
         'password',
+        'status'
     ];
 }

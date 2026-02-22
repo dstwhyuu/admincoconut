@@ -109,7 +109,7 @@
                 </td>
                 <td width="50%" align="right" valign="top" class="text-right">
                     <?php 
-                        $path = FCPATH . 'images/logo/logo.jpg'; 
+                        $path = FCPATH . 'images/logo/logo.png'; 
                         $base64 = '';
                         if (file_exists($path)) {
                             $type = pathinfo($path, PATHINFO_EXTENSION);

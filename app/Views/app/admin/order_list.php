@@ -15,120 +15,43 @@ Manajemen Order
     <div class="flex">        
         <?= $this->include('components/sidebar'); ?>
 
-        <main class="flex-1 bg-gray-50/30 overflow-y-auto h-[calc(100vh-64px)] p-4 md:p-6 lg:p-8 font-secondary">
-            
-            <div class="flex flex-col md:flex-row justify-between items-end mb-4 gap-4">
-                <div class="w-full md:w-auto">
-                    <h1 class="text-xl text-primary font-primary font-bold">Manajemen Order</h1>
-                    <p class="text-gray-600 text-sm mt-1">Kelola Reguler & Event Order.</p>
-                </div>
+        <main class="flex flex-col flex-1 bg-gray-50/30 font-secondary overflow-y-auto overflow-x-hidden min-h-screen">
+                
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center pt-22 px-4 pb-4 md:pt-24 md:px-6 md:pb-6 lg:p-8 gap-4">
+                    <div class="w-full md:w-auto">
+                        <h1 class="text-xl text-primary font-primary font-bold">Manajemen Order</h1>
+                        <p class="text-gray-600 text-sm mt-1">Kelola Reguler & Event Order.</p>
+                    </div>
 
-                <div class="flex items-center gap-3 w-full md:w-auto">
-                    
-                    <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-calendar-alt text-primary"></i>
+                    <div class="flex items-center gap-2 w-full md:w-auto">
+                        <div class="relative group">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-calendar-alt text-primary"></i>
+                            </div>
+                            <input type="date" id="startDate" value="<?= $startDate ?? date('Y-m-01') ?>" 
+                                   class="pl-10 pr-3 py-2 rounded-lg border-none bg-primary/5 text-primary font-bold text-sm focus:ring-2 focus:ring-primary/30 cursor-pointer w-36 md:w-40 transition-all hover:bg-primary/10 shadow-sm">
                         </div>
-                        <input type="date" id="startDate" value="<?= $startDate ?? date('Y-m-01') ?>" 
-                               class="pl-10 pr-3 py-2 rounded-lg border-none bg-primary/5 text-primary font-bold text-sm focus:ring-2 focus:ring-primary/30 cursor-pointer w-44 placeholder-primary/50 shadow-sm transition-all hover:bg-primary/10"
-                               title="Tanggal Mulai">
-                    </div>
-                    
-                    <span class="text-gray-400 font-bold">-</span>
+                        
+                        <span class="text-gray-400 font-bold">-</span>
 
-                    <div class="relative group">
-                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i class="fas fa-calendar-alt text-primary"></i>
+                        <div class="relative group">
+                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-calendar-alt text-primary"></i>
+                            </div>
+                            <input type="date" id="endDate" value="<?= $endDate ?? date('Y-m-t') ?>" 
+                                   class="pl-10 pr-3 py-2 rounded-lg border-none bg-primary/5 text-primary font-bold text-sm focus:ring-2 focus:ring-primary/30 cursor-pointer w-36 md:w-40 transition-all hover:bg-primary/10 shadow-sm">
                         </div>
-                        <input type="date" id="endDate" value="<?= $endDate ?? date('Y-m-t') ?>" 
-                               class="pl-10 pr-3 py-2 rounded-lg border-none bg-primary/5 text-primary font-bold text-sm focus:ring-2 focus:ring-primary/30 cursor-pointer w-44 placeholder-primary/50 shadow-sm transition-all hover:bg-primary/10"
-                               title="Tanggal Selesai">
-                    </div>
 
-                    <button @click="applyDateFilter()" class="w-9 h-9 flex items-center justify-center bg-primary text-white rounded-lg hover:bg-primary/90 transition-all shadow-md active:scale-95" title="Terapkan Filter">
-                        <i class="fas fa-filter text-sm"></i>
-                    </button>
-                </div>
-        </div>
-
-        <div class="mt-6 flex flex-col space-y-4">
-                <div class="flex flex-col space-y-2">
-                    <h1 class="font-bold text-lg text-gray-700">
-                        <i class="fas fa-chart-pie text-lg text-primary inline-flex mr-1"></i>
-                        Statistik Order
-                    </h1>
-                    <div id="order-stats-container">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <div class="bg-white rounded-md shadow-md flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300">
-                    <div class="flex flex-col space-y-1 z-10">
-                        <span class="text-sm text-gray-500 font-medium">Total Order</span>
-                        <span class="text-lg lg:text-xl font-bold text-primary">
-                            <?= number_format($stats['total_order']) ?>
-                        </span>
-                    </div>
-                    
-                    <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                    <i class="fas fa-shopping-cart text-xl text-white"></i>
-                    </div>
-                    
-                    <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                         <i class="fas fa-shopping-cart text-5xl text-primary/10"></i>
+                        <button @click="applyDateFilter()" class="w-9 h-9 flex items-center justify-center bg-primary text-white rounded-lg hover:bg-primary/90 transition-all shadow-md active:scale-95" title="Terapkan Filter">
+                            <i class="fas fa-filter text-sm"></i>
+                        </button>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-md shadow-md flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300">
-                    <div class="flex flex-col space-y-1 z-10">
-                        <span class="text-sm text-gray-500 font-medium">Event</span>
-                        <span class="text-lg lg:text-xl font-bold text-primary">
-                            <?= number_format($stats['event_count']) ?>
-                        </span>
-                    </div>
-                    
-                    <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                    <i class="fas fa-glass-cheers text-xl text-white"></i>
-                    </div>
-                    
-                    <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                         <i class="fas fa-calendar-star text-5xl text-primary/10"></i>
-                    </div>
-                </div>
+                <hr class="border-gray-200 mx-4 md:mx-6 lg:mx-8">
 
-                <div class="bg-white rounded-md shadow-md flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300">
-                    <div class="flex flex-col space-y-1 z-10">
-                        <span class="text-sm text-gray-500 font-medium">Reguler</span>
-                        <span class="text-lg lg:text-xl font-bold text-primary">
-                            <?= number_format($stats['supply_count']) ?>
-                        </span>
-                    </div>
-                    
-                    <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                    <i class="fas fa-box-open text-xl text-white"></i>
-                    </div>
-                    
-                    <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                         <i class="fas fa-box-open text-5xl text-primary/10"></i>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-md shadow-md flex justify-between items-center p-4 lg:p-6 overflow-hidden relative group hover:shadow-lg transition-all duration-300">
-                    <div class="flex flex-col space-y-1 z-10">
-                        <span class="text-sm text-gray-500 font-medium">Pending Payment</span>
-                        <span class="text-lg lg:text-xl font-bold text-rose-600">
-                            Rp <?= number_format($stats['unpaid_total'], 0, ',', '.') ?>
-                        </span>
-                    </div>
-                    
-                    <div class="hidden lg:flex items-center justify-center aspect-square w-12 rounded-md bg-gradient-to-br from-primary to-accent-2 shadow-secondary shadow-md">
-                    <i class="fas fa-wallet text-xl text-white"></i>
-                    </div>
-                    
-                    <div class="lg:hidden flex items-center absolute right-0 top-0 bottom-0 pr-4 pointer-events-none">
-                         <i class="fas fa-wallet text-5xl text-primary/10"></i>
-                    </div>
-                </div>
-
-            </div>
-            
+                <div class="mt-2 md:mt-3 lg:mt-4 px-4 md:px-6 lg:px-8 pb-20 flex flex-col">
+                                
             <div class="flex justify-center mb-6 relative z-10">
                 <div class="relative grid grid-cols-2 bg-gray-100 p-1 rounded-xl border border-gray-200 min-w-[400px]">
                     
@@ -157,6 +80,12 @@ Manajemen Order
                     </button>
 
                 </div>
+            </div>
+            <div class="flex justify-between items-center mb-4 relative z-10">
+                <h1 class="font-bold text-lg text-gray-700 flex items-center">
+                    <i class="fas fa-list-alt text-lg text-primary mr-2"></i> 
+                    <span>Daftar List Order</span>
+                </h1>
             </div>
             <div class="flex flex-col md:flex-row gap-3 mb-4 items-stretch md:items-center relative z-10">
     
@@ -218,12 +147,13 @@ Manajemen Order
                         </thead>
 
                         <tbody id="order-tbody" class="divide-y divide-gray-100 bg-white">
-                            <?php if(empty($orders)): ?>
+                        <?php if(empty($orders)): ?>
                                 <tr>
-                                    <td colspan="7" class="text-center py-10">
-                                        <div class="flex flex-col items-center justify-center text-gray-500">
-                                            <i class="fas fa-box-open text-4xl mb-2 text-gray-300"></i>
-                                            <span class="font-medium">Data order tidak ditemukan</span>
+                                    <td colspan="6" class="text-center py-16">
+                                        <div class="flex flex-col items-center justify-center">
+                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-40 md:w-48 h-auto mb-4 opacity-90 hover:scale-105 transition-transform duration-300">
+                                            <h4 class="text-gray-700 font-bold text-lg mb-1">Data Order Kosong!</h4>
+                                            <p class="text-gray-500 font-medium text-sm text-center">Belum ada order/booking yang dibuat atau ditemukan pada periode ini.</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -414,8 +344,9 @@ Manajemen Order
 
                 </div>
 
-        </main>
-    </div>
+                </div> 
+            </main>
+                </div>
 
     <div x-show="showDeleteModal" style="display: none; z-index: 9999;" 
          class="fixed inset-0 overflow-y-auto" 
@@ -659,20 +590,19 @@ Manajemen Order
             </div>
 
             <div class="px-6 py-4 bg-gray-50 text-right flex justify-end gap-3 rounded-b-lg border-t">
-                <button type="button" @click="closeInvoiceModal()" 
-                            class="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
-                        Tutup
-                    </button>
-
-                    <button type="button" @click="shareInvoice(activeOrder)"
+            <button type="button" @click="shareInvoice(activeOrder)"
                             class="px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none flex items-center gap-2">
-                        <i class="fab fa-whatsapp"></i> Share WA
+                        <i class="fab fa-whatsapp"></i>
                     </button>
 
                     <a :href="'/admin/order/pdf/' + activeInvoiceId" 
                     class="px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none flex items-center gap-2">
-                    <i class="fas fa-file-pdf"></i> Download PDF
+                    <i class="fas fa-file-pdf"></i>
                     </a>
+                <button type="button" @click="closeInvoiceModal()" 
+                            class="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
+                        Tutup
+                    </button>
                     
                 </div>
             </div>

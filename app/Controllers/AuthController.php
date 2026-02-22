@@ -18,17 +18,13 @@ class AuthController extends BaseController
     // =========================================================================
     public function login()
     {
-        // 1. Tampilkan View jika akses GET
         if ($this->request->getMethod() === 'GET') {
-            // Jika sudah login, lempar ke dashboard
             if (session()->get('isLoggedIn')) {
                 return redirect()->to('/admin/dashboard');
             }
             return view('app/auth/login');
         }
 
-        // 2. Proses Login (POST)
-        // Validasi Manual (Agar tidak error jika file UserRules hilang)
         if (!$this->validate([
             'email'    => 'required|valid_email',
             'password' => 'required'
@@ -46,10 +42,8 @@ class AuthController extends BaseController
             $email     = $this->request->getPost('email');
             $password  = $this->request->getPost('password');
 
-            // Cari user (Tanpa Join Role yg ribet, cukup data user saja)
             $user = $userModel->where('email', $email)->first();
 
-            // A. Cek User Ada atau Tidak
             if (!$user) {
                 return $this->response->setJSON([
                     'success' => false,
@@ -58,7 +52,6 @@ class AuthController extends BaseController
                 ]);
             }
 
-            // B. Cek Password (Support Hash & Plain text manual)
             $passVerify = password_verify($password, $user['password']);
             if (!$passVerify && $user['password'] !== $password) {
                  return $this->response->setJSON([
@@ -68,9 +61,6 @@ class AuthController extends BaseController
                 ]);
             }
 
-            // C. CEK STATUS (Sistem Approval)
-            // User hanya bisa login jika status = 'active' (atau 'approved' tergantung DB-mu)
-            // Kita anggap DB menggunakan 'active' sesuai instruksi sebelumnya.
             $status = $user['status'] ?? 'pending';
             
             if ($status === 'pending') {
@@ -89,19 +79,17 @@ class AuthController extends BaseController
                 ]);
             }
 
-            // D. Login Berhasil -> Set Session
             session()->set([
                 'user_id'      => $user['id'],
-                'nama_lengkap' => $user['nama_lengkap'] ?? $user['username'] ?? 'Admin',
+                'nama_lengkap' => $user['name'] ?? $user['username'] ?? 'Admin',
                 'email'        => $user['email'],
-                'isLoggedIn'   => true, // Kunci AuthFilter
+                'isLoggedIn'   => true, 
             ]);
 
-            // Return JSON Sukses (Agar auth.js me-redirect)
             return $this->response->setJSON([
                 'success'    => true,
                 'message'    => 'Login berhasil.',
-                'redirect'   => '/admin/dashboard', // Redirect ke admin panel
+                'redirect'   => '/admin/dashboard',
                 'csrf_token' => csrf_hash()
             ]);
 
@@ -139,11 +127,10 @@ class AuthController extends BaseController
                 $userModel = new UserModel();
 
                 $userData = [
-                    'nama_lengkap' => $this->request->getPost('nama_lengkap'),
+                    'name' => $this->request->getPost('nama_lengkap'),
                     'email'        => $this->request->getPost('email'),
                     'password'     => password_hash($this->request->getPost('password'), PASSWORD_BCRYPT),
-                    'status'       => 'pending', // WAJIB PENDING AGAR BUTUH APPROVAL
-                    // 'role_id'   => 1 // Bisa diset default admin atau dikosongkan
+                    'status'       => 'pending',
                 ];
 
                 $userModel->insert($userData);

@@ -274,10 +274,14 @@ Laporan Bisnis
                                             </template>
                                             
                                             <tr x-show="!data.tables.product_performance || data.tables.product_performance.length === 0">
-                                                <td colspan="4" class="px-6 py-8 text-center text-gray-400 italic">
-                                                    Belum ada data penjualan.
+                                                <td colspan="4" class="text-center py-10">
+                                                    <div class="flex flex-col items-center justify-center">
+                                                        <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-28 md:w-36 h-auto mb-3 opacity-90 hover:scale-105 transition-transform duration-300">
+                                                        <h4 class="text-gray-700 font-bold text-sm mb-1">Belum Ada Penjualan!</h4>
+                                                        <p class="text-gray-500 font-medium text-xs text-center">Data profit produk belum tersedia di periode ini.</p>
+                                                    </div>
                                                 </td>
-                                            </tr>
+                                            </tr>                                        
                                         </tbody>
                                     </table>
                                 </div>
@@ -323,7 +327,12 @@ Laporan Bisnis
                                                 </tr>
                                             </template>
                                             <tr x-show="!data.charts.profit_by_category || data.charts.profit_by_category.length === 0">
-                                                <td colspan="3" class="px-4 py-6 text-center text-gray-400 italic">Data kosong.</td>
+                                                <td colspan="3" class="text-center py-8">
+                                                    <div class="flex flex-col items-center justify-center">
+                                                        <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-24 md:w-28 h-auto mb-2 opacity-90 hover:scale-105 transition-transform duration-300">
+                                                        <p class="text-gray-500 font-medium text-xs text-center">Kategori masih kosong.</p>
+                                                    </div>
+                                                </td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -380,8 +389,12 @@ Laporan Bisnis
                                             </template>
                                             
                                             <tr x-show="!data.tables.top_customers || data.tables.top_customers.length === 0">
-                                                <td colspan="5" class="px-6 py-10 text-center text-gray-400 italic">
-                                                    Belum ada data pelanggan yang tercatat.
+                                                <td colspan="5" class="text-center py-10">
+                                                    <div class="flex flex-col items-center justify-center">
+                                                        <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-28 md:w-36 h-auto mb-3 opacity-90 hover:scale-105 transition-transform duration-300">
+                                                        <h4 class="text-gray-700 font-bold text-sm mb-1">Belum Ada Pelanggan!</h4>
+                                                        <p class="text-gray-500 font-medium text-xs text-center">Data pelanggan top belum tersedia di periode ini.</p>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         </tbody>
@@ -425,11 +438,10 @@ Laporan Bisnis
                                         </div>
                                     </template>
 
-                                    <div x-show="!data.tables.lost_customers || data.tables.lost_customers.length === 0" class="p-8 text-center">
-                                    <div class="w-12 h-12 bg-blue-50 text-primary rounded-full flex items-center justify-center mx-auto mb-2">
-                                        <i class="fas fa-mug-hot text-xl"></i>
-                                    </div>
-                                    <p class="text-xs text-gray-500">Aman, tidak ada pelanggan yang hilang.</p>
+                                    <div x-show="!data.tables.lost_customers || data.tables.lost_customers.length === 0" class="p-8 text-center flex flex-col items-center justify-center">
+                                        <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Aman" class="w-24 md:w-28 h-auto mb-3 opacity-90 hover:scale-105 transition-transform duration-300">
+                                        <h4 class="text-gray-700 font-bold text-sm mb-1">Aman Terkendali!</h4>
+                                        <p class="text-gray-500 font-medium text-xs text-center">Tidak ada pelanggan yang tidak aktif / hilang.</p>
                                     </div>
                                 </div>
                             </div>

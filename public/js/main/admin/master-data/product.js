@@ -7,6 +7,7 @@ document.addEventListener('alpine:init', () => {
         categories: [],
         clients: [],
         searchQuery: '',
+        isSaving: false,
 
         // ==========================================================
         // 2. UI STATES
@@ -18,6 +19,7 @@ document.addEventListener('alpine:init', () => {
         openAddCategoryModal: false,
         isEditMode: false,
         viewProduct: null,
+        
 
         // STATE DETAIL PRODUK (YANG DULU HILANG/ERROR)
         openDetailModal: false,
@@ -203,6 +205,9 @@ document.addEventListener('alpine:init', () => {
             this.openProductModal = true;
         },
         async saveProduct() {
+            if (this.isSaving) return;
+            this.isSaving = true;
+
             const fd = new FormData();
             fd.append('nama_product', this.formProduct.nama_product);
             
@@ -232,6 +237,8 @@ document.addEventListener('alpine:init', () => {
             } catch (e) { 
                 console.error(e);
                 this.showToast("Error sistem", 'error'); 
+            } finally {
+                this.isSaving = false;
             }
         },
 
@@ -240,7 +247,11 @@ document.addEventListener('alpine:init', () => {
         // --- CRUD CATEGORY ---
         openAddCategory() { this.editingCategoryId = null; this.newCategoryName = ''; this.openAddCategoryModal = true; },
         openEditCategory(c) { this.editingCategoryId = c.id; this.newCategoryName = c.category_name; this.openAddCategoryModal = true; },
+
         async saveCategory() {
+            if (this.isSaving) return;
+            this.isSaving = true;
+
             const fd = new FormData();
             fd.append('category_name', this.newCategoryName);
             let url = this.editingCategoryId ? `/admin/product/updateCategory/${this.editingCategoryId}` : '/admin/product/addCategory';
@@ -252,7 +263,10 @@ document.addEventListener('alpine:init', () => {
                     await this.fetchCategories();
                     if(!this.editingCategoryId) await this.fetchProducts();
                 } else { this.showToast("Gagal", 'error'); }
-            } catch (e) { this.showToast("Error", 'error'); }
+            } catch (e) { this.showToast("Error", 'error');
+            } finally {
+                this.isSaving = false;
+            }
         },
 
         // --- BULK ACTIONS & DELETE ---

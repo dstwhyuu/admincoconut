@@ -6,7 +6,6 @@ use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\ClientController; 
 use App\Controllers\Admin\ProductController;
 use App\Controllers\Admin\OrderController;
-use App\Controllers\Admin\UserController;
 use App\Controllers\Admin\ReportController;
 
 /**
@@ -116,9 +115,11 @@ $routes->group('admin', ['filter' => 'login'], function ($routes) {
 
 
     $routes->get('laporan', [ReportController::class, 'index']);
-    
-    $routes->get('users', [UserController::class, 'index']);
-    $routes->post('users/updateStatus/(:num)', [UserController::class, 'updateStatus/$1']);
 
-    $routes->post('order/updateStatus/(:num)', [OrderController::class, 'updateStatus/$1']);});
+    $routes->post('order/updateStatus/(:num)', [OrderController::class, 'updateStatus/$1']);
 
+    // approve account
+    $routes->get('users/pending', 'Admin\UserController::getPending');
+    $routes->post('users/approve/(:num)', 'Admin\UserController::approve/$1');
+    $routes->post('users/reject/(:num)', 'Admin\UserController::reject/$1');
+});

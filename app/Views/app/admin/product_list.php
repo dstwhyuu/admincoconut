@@ -67,118 +67,167 @@ Manajemen Produk
 
         <div class="bg-white rounded-lg shadow-md overflow-hidden mt-4 border border-gray-100 relative">
             
-            <div x-show="showProductTrash && selectedProductIds.length > 0"
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0 -translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="absolute top-0 left-0 w-full h-[50px] bg-purple-50 z-30 flex items-center justify-between px-4 border-b border-purple-200">
+            <div x-show="!showProductTrash">
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full min-w-max text-sm font-sans">
+                        <thead class="bg-primary text-white sticky top-0 z-10">
+                            <tr>
+                                <th class="px-4 py-3 text-center w-16 font-bold tracking-wide">No</th>
+                                <th class="px-4 py-3 text-center w-20 font-bold tracking-wide">Foto</th>
+                                <th class="px-4 py-3 text-center font-bold tracking-wide">Nama Produk</th>
+                                <th class="px-4 py-3 text-center font-bold tracking-wide">Harga Jual</th>
+                                <th class="px-4 py-3 text-center font-bold tracking-wide">Kategori</th>
+                                <th class="px-4 py-3 text-center font-bold tracking-wide">Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody x-show="isLoadingProduct" class="divide-y divide-gray-100 bg-white">
+                            <template x-for="i in 3">
+                                <tr class="animate-pulse">
+                                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-8 mx-auto"></div></td>
+                                    <td class="px-4 py-4"><div class="h-10 w-10 bg-gray-200 rounded mx-auto"></div></td>
+                                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-32 mx-auto"></div></td>
+                                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-20 mx-auto"></div></td>
+                                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-16 mx-auto"></div></td>
+                                    <td class="px-4 py-4"><div class="h-8 bg-gray-200 rounded w-24 mx-auto"></div></td>
+                                </tr>
+                            </template>
+                        </tbody>
+
+                        <tbody x-show="!isLoadingProduct" class="divide-y divide-gray-100 bg-white">
+                            <template x-if="filteredProducts.length === 0">
+                                <tr>
+                                    <td colspan="6" class="text-center py-16">
+                                        <div class="flex flex-col items-center justify-center">
+                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-40 md:w-48 h-auto mb-4 opacity-90 hover:scale-105 transition-transform duration-300">
+                                            <h4 class="text-gray-700 font-bold text-lg mb-1">Data Produk Kosong!</h4>
+                                            <p class="text-gray-500 font-medium text-sm text-center">Belum ada produk yang ditambahkan.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+
+                            <template x-for="(p, index) in paginatedProducts" :key="p.id_product">
+                                <tr class="hover:bg-gray-50 transition duration-150">
+                                    <td class="px-4 py-3 text-center text-gray-600 font-semibold" x-text="index + 1 + (currentPage - 1) * itemsPerPage"></td>
+                                    <td class="px-4 py-3 text-center">
+                                        <div class="w-10 h-10 bg-gray-100 rounded border border-gray-200 flex items-center justify-center mx-auto overflow-hidden">
+                                            <template x-if="p.image_url"><img :src="p.image_url" class="w-full h-full object-cover transition-transform duration-300 hover:scale-110"></template>
+                                            <template x-if="!p.image_url"><i class="fas fa-image text-gray-400"></i></template>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 text-center font-bold text-gray-800 text-[15px]" x-text="p.nama_product"></td>
+                                    <td class="px-4 py-3 text-center text-gray-600 font-semibold text-[14px]" x-text="formatRupiah(p.price_regular)"></td>
+                                    <td class="px-4 py-3 text-center text-gray-600 font-semibold text-sm" x-text="p.category_name || '-'"></td>
+                                    
+                                    <td class="px-4 py-3 text-center">
+                                        <div class="flex justify-center gap-2">
+                                            <button @click="openDetailProduct(p)" class="w-9 h-9 flex items-center justify-center bg-primary hover:brightness-75 text-white rounded-md shadow-sm transition-all"><i class="fas fa-eye"></i></button>
+                                            <button @click="openEditProduct(p)" class="w-9 h-9 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen"></i></button>
+                                            <button @click="askDeleteProduct(p)" class="w-9 h-9 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-trash"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div x-show="showProductTrash" style="display: none;" class="w-full">
                 
-                <div class="flex items-center gap-3">
-                    <button @click="selectedProductIds = []" class="text-gray-500 hover:text-red-500 transition-colors">
-                        <i class="fas fa-times"></i>
-                    </button>
-                    <span class="text-sm font-bold text-primary">
-                        <span x-text="selectedProductIds.length"></span> produk dipilih
-                    </span>
+                <div class="px-4 py-3 flex items-center justify-between border-b"
+                     :class="selectedProductIds.length > 0 ? 'bg-red-50/70 border-red-100' : 'bg-rose-50/30 border-rose-50'">
+                    
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" @click="toggleAllProducts()" :checked="isAllProductsSelected" 
+                               class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer accent-white bg-white">
+                        <span class="text-sm font-medium text-gray-700">
+                            <span x-text="selectedProductIds.length"></span> dipilih
+                        </span>
+                    </div>
+
+                    <div x-show="selectedProductIds.length > 0" class="flex items-center gap-3" x-transition>
+                        <button @click="bulkAction('product', 'restore')" class="text-green-600 hover:text-green-800 text-sm font-bold flex items-center gap-1 transition-colors">
+                            <i class="fas fa-undo"></i> <span class="hidden sm:inline">Pulihkan</span>
+                        </button>
+                        <button @click="bulkAction('product', 'delete')" class="text-red-600 hover:text-red-800 text-sm font-bold flex items-center gap-1 transition-colors">
+                            <i class="fas fa-trash-alt"></i> <span class="hidden sm:inline">Hapus Permanen</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <button @click="bulkAction('product', 'restore')" class="px-3 py-1.5 rounded bg-white border border-green-200 text-green-600 text-xs font-bold hover:bg-green-50 transition-colors shadow-sm">
-                        <i class="fas fa-undo mr-1"></i> Pulihkan
-                    </button>
-                    <button @click="bulkAction('product', 'delete')" class="px-3 py-1.5 rounded bg-white border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 transition-colors shadow-sm">
-                        <i class="fas fa-trash-alt mr-1"></i> Hapus Permanen
-                    </button>
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full min-w-max text-sm font-sans">
+                        <thead class="bg-gray-50 text-gray-700">
+                            <tr>
+                                <th class="px-4 py-3 w-12 border-b border-gray-200"></th> <th class="px-4 py-3 text-center font-bold border-b border-gray-200">Foto</th>
+                                <th class="px-4 py-3 text-center font-bold border-b border-gray-200">Nama Produk</th>
+                                <th class="px-4 py-3 text-center font-bold border-b border-gray-200">Kategori</th>
+                                <th class="px-4 py-3 text-center font-bold border-b border-gray-200">Dihapus Pada</th>
+                                <th class="px-4 py-3 text-center font-bold border-b border-gray-200">Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody x-show="isLoadingProduct" class="divide-y divide-gray-100 bg-white">
+                            <tr><td colspan="6" class="text-center py-6 text-gray-400">Memuat data sampah...</td></tr>
+                        </tbody>
+
+                        <tbody x-show="!isLoadingProduct" class="divide-y divide-gray-100 bg-white">
+                            <template x-if="filteredProducts.length === 0">
+                                <tr>
+                                    <td colspan="6" class="text-center py-12">
+                                        <div class="flex flex-col items-center justify-center">
+                                            <i class="fas fa-trash-restore text-4xl text-gray-300 mb-3"></i>
+                                            <p class="text-gray-500 font-medium text-sm">Tempat sampah kosong.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+
+                            <template x-for="(p, index) in paginatedProducts" :key="p.id_product">
+                                <tr class="hover:bg-gray-50 transition duration-150 group">
+                                    
+                                    <td class="px-4 py-3 text-center">
+                                        <input type="checkbox" :value="p.id_product" x-model="selectedProductIds" 
+                                               class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer">
+                                    </td>
+                                    
+                                    <td class="px-4 py-3 text-center">
+                                        <div class="w-10 h-10 bg-gray-100 rounded border border-gray-200 flex items-center justify-center mx-auto overflow-hidden opacity-70 grayscale">
+                                            <template x-if="p.image_url"><img :src="p.image_url" class="w-full h-full object-cover"></template>
+                                            <template x-if="!p.image_url"><i class="fas fa-image text-gray-400"></i></template>
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-3 text-center font-bold text-gray-800" x-text="p.nama_product"></td>
+                                    
+                                    <td class="px-4 py-3 text-center text-gray-600 font-medium text-sm" x-text="p.category_name || '-'"></td>
+                                    
+                                    <td class="px-4 py-3 text-center text-gray-500 text-sm">
+                                        <span x-text="p.deleted_at ? new Date(p.deleted_at).toLocaleString('id-ID', {day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit'}).replace(/\./g, ':') : 'Tanpa Tanggal'"></span>
+                                    </td>
+                                    
+                                    <td class="px-4 py-3 text-center">
+                                        <div class="flex justify-center gap-3">
+                                            <button @click="askRestoreProduct(p)" class="text-green-600 hover:text-green-800 transition-colors text-lg" title="Pulihkan">
+                                                <i class="fas fa-undo"></i> 
+                                            </button>
+                                            <button @click="askForceDeleteProduct(p)" class="text-red-500 hover:text-red-700 transition-colors text-lg" title="Hapus Permanen">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <div class="overflow-x-auto w-full">
-                <table class="w-full min-w-max text-sm font-sans">
-                    <thead class="bg-primary text-white sticky top-0 z-10">
-                        <tr>
-                            <th x-show="showProductTrash" class="px-4 py-3 text-center w-10 border-r border-primary/20">
-                                <input type="checkbox" @click="toggleAllProducts()" :checked="isAllProductsSelected" class="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer accent-white">
-                            </th>
-                            <th class="px-4 py-3 text-center w-16 font-bold tracking-wide">No</th>
-                            <th class="px-4 py-3 text-center w-20 font-bold tracking-wide">Foto</th>
-                            <th class="px-4 py-3 text-center font-bold tracking-wide">Nama Produk</th>
-                            <th class="px-4 py-3 text-center font-bold tracking-wide">Harga Jual</th>
-                            <th class="px-4 py-3 text-center font-bold tracking-wide">Kategori</th>
-                            <th class="px-4 py-3 text-center font-bold tracking-wide">Aksi</th>
-                        </tr>
-                    </thead>
-
-                    <tbody x-show="isLoadingProduct" class="divide-y divide-gray-100 bg-white">
-                        <template x-for="i in 3">
-                            <tr class="animate-pulse">
-                                <td x-show="showProductTrash" class="px-4 py-4"><div class="h-4 w-4 bg-gray-200 rounded mx-auto"></div></td>
-                                <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-8 mx-auto"></div></td>
-                                <td class="px-4 py-4"><div class="h-10 w-10 bg-gray-200 rounded mx-auto"></div></td>
-                                <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-32 mx-auto"></div></td>
-                                <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-20 mx-auto"></div></td>
-                                <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-16 mx-auto"></div></td>
-                                <td class="px-4 py-4"><div class="h-8 bg-gray-200 rounded w-24 mx-auto"></div></td>
-                            </tr>
-                        </template>
-                    </tbody>
-
-                    <tbody x-show="!isLoadingProduct" class="divide-y divide-gray-100 bg-white">
-                        <template x-if="filteredProducts.length === 0">
-                            <tr><td colspan="8" class="text-center py-10"><div class="flex flex-col items-center justify-center text-gray-500"><i class="fas fa-box-open text-4xl mb-2 text-gray-300"></i><span class="font-medium">Data tidak ditemukan</span></div></td></tr>
-                        </template>
-
-                        <template x-for="(p, index) in paginatedProducts" :key="p.id_product">
-                            <tr class="hover:bg-gray-50 transition duration-150 group" :class="selectedProductIds.includes(p.id_product) ? 'bg-purple-50' : ''">
-                                <td x-show="showProductTrash" class="px-4 py-3 text-center border-r border-gray-100">
-                                    <input type="checkbox" :value="p.id_product" x-model="selectedProductIds" class="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer">
-                                </td>
-                                
-                                <td class="px-4 py-3 text-center text-gray-600 font-semibold" x-text="index + 1 + (currentPage - 1) * itemsPerPage"></td>
-                                <td class="px-4 py-3 text-center">
-                                    <div class="w-10 h-10 bg-gray-100 rounded border border-gray-200 flex items-center justify-center mx-auto overflow-hidden">
-                                        <template x-if="p.image_url"><img :src="p.image_url" class="w-full h-full object-cover transition-transform duration-300 hover:scale-110"></template>
-                                        <template x-if="!p.image_url"><i class="fas fa-image text-gray-400"></i></template>
-                                    </div>
-                                </td>
-                                <td class="px-4 py-3 text-center align-middle">
-                                    <div class="font-bold text-gray-800 text-[15px]" x-text="p.nama_product"></div>
-                                </td>
-                                <td class="px-4 py-3 text-center text-gray-600 font-semibold text-[14px]" x-text="formatRupiah(p.price_regular)"></td>
-                                <td class="px-4 py-3 text-center text-gray-600 font-semibold text-sm" x-text="p.category_name || '-'"></td>
-                                
-                                <td class="px-4 py-3 text-center">
-                                    <div class="flex justify-center gap-2">
-                                        <template x-if="!showProductTrash">
-                                            <div class="flex gap-2">
-                                                <button @click="openDetailProduct(p)" class="w-9 h-9 flex items-center justify-center bg-primary hover:brightness-75 text-white rounded-md shadow-sm transition-all"><i class="fas fa-eye"></i></button>
-                                                <button @click="openEditProduct(p)" class="w-9 h-9 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen"></i></button>
-                                                <button @click="askDeleteProduct(p)" class="w-9 h-9 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-trash"></i></button>
-                                            </div>
-                                        </template>
-                                        <template x-if="showProductTrash">
-                                            <div class="flex gap-2">
-                                                <button @click="askRestoreProduct(p)" class="w-9 h-9 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-md shadow-sm transition-colors" title="Pulihkan">
-                                                    <i class="fas fa-undo"></i> 
-                                                </button>
-                                                
-                                                <button @click="askForceDeleteProduct(p)" class="w-9 h-9 flex items-center justify-center bg-red-700 hover:bg-red-800 text-white rounded-md shadow-sm transition-colors" title="Hapus Permanen">
-                                                    <i class="fas fa-times"></i>
-                                                </button>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </td>
-                            </tr>
-                        </template>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="px-5 py-4 border-t border-gray-100 bg-white flex items-center justify-between sticky bottom-0 z-20">
-                <span class="text-xs text-gray-500 font-medium">Menampilkan <span class="font-bold text-gray-700" x-text="showingText"></span> produk</span>
+            <div class="px-5 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-between sticky bottom-0 z-20">
+                <span class="text-xs text-gray-500 font-medium">Menampilkan <span class="font-bold text-gray-700" x-text="showingText"></span> data</span>
                 <div class="flex items-center gap-1" x-show="totalPages > 1">
                     <button @click="prevPage()" :disabled="currentPage === 1" class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"><i class="fas fa-chevron-left text-xs"></i></button>
                     <template x-for="page in totalPages">
@@ -188,6 +237,7 @@ Manajemen Produk
                     <button @click="nextPage()" :disabled="currentPage === totalPages" class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"><i class="fas fa-chevron-right text-xs"></i></button>
                 </div>
             </div>
+
         </div>
     </div> 
 
@@ -209,85 +259,127 @@ Manajemen Produk
 
         <div class="bg-white rounded-lg shadow-md overflow-hidden mt-4 border border-gray-100 relative">
             
-            <div x-show="showCategoryTrash && selectedCategoryIds.length > 0"
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0 -translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="absolute top-0 left-0 w-full h-[45px] bg-purple-50 z-30 flex items-center justify-between px-4 border-b border-purple-200">
-                
-                <div class="flex items-center gap-2">
-                    <button @click="selectedCategoryIds = []" class="text-gray-500 hover:text-red-500"><i class="fas fa-times"></i></button>
-                    <span class="text-xs font-bold text-primary"><span x-text="selectedCategoryIds.length"></span> dipilih</span>
-                </div>
-                
-                <div class="flex items-center gap-2">
-                    <button @click="bulkAction('category', 'restore')" class="text-green-600 hover:text-green-800 text-xs font-bold" title="Pulihkan"><i class="fas fa-undo"></i></button>
-                    <button @click="bulkAction('category', 'delete')" class="text-red-600 hover:text-red-800 text-xs font-bold ml-2" title="Hapus"><i class="fas fa-trash-alt"></i></button>
-                </div>
-            </div>
-
-            <table class="w-full min-w-max text-sm font-sans">
-                <thead class="bg-primary text-white sticky top-0 z-10">
-                    <tr>
-                        <th x-show="showCategoryTrash" class="px-4 py-3 text-center w-10 border-r border-primary/20">
-                            <input type="checkbox" @click="toggleAllCategories()" :checked="categories.length > 0 && selectedCategoryIds.length === categories.length" class="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer accent-white">
-                        </th>
-                        <th class="px-4 py-3 text-left font-bold tracking-wide">Nama Kategori</th>
-                        <th class="px-4 py-3 text-center w-20 font-bold tracking-wide">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100">
-                    <template x-for="i in 3">
-                        <tr class="animate-pulse">
-                            <td x-show="showCategoryTrash" class="px-4 py-4"><div class="h-4 w-4 bg-gray-200 rounded mx-auto"></div></td>
-                            <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-3/4"></div></td>
-                            <td class="px-4 py-4"><div class="h-8 bg-gray-200 rounded w-16 mx-auto"></div></td>
-                        </tr>
-                    </template>
-                </tbody>
-                <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white">
-                    <template x-if="categories.length === 0">
-                        <tr><td colspan="3" class="text-center py-8"><div class="flex flex-col items-center justify-center text-gray-500"><i class="fas fa-folder-open text-3xl mb-2 text-gray-300"></i><span class="text-xs font-medium">Data tidak ditemukan</span></div></td></tr>
-                    </template>
-                    <template x-for="c in categories" :key="c.id">
-                        <tr class="hover:bg-gray-50 transition duration-150" :class="selectedCategoryIds.includes(c.id) ? 'bg-purple-50' : ''">
-                            <td x-show="showCategoryTrash" class="px-4 py-3 text-center border-r border-gray-100">
-                                <input type="checkbox" :value="c.id" x-model="selectedCategoryIds" class="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4 cursor-pointer">
-                            </td>
-                            <td class="px-4 py-3 font-semibold text-gray-700" x-text="c.category_name"></td>
-                            <td class="px-4 py-3 text-center">
-                                <div class="flex justify-center gap-2">
-                                    <template x-if="!showCategoryTrash">
-                                        <div class="flex gap-2">
+            <div x-show="!showCategoryTrash">
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full min-w-max text-sm font-sans">
+                        <thead class="bg-primary text-white sticky top-0 z-10">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-bold tracking-wide">Nama Kategori</th>
+                                <th class="px-4 py-3 text-center w-20 font-bold tracking-wide">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100">
+                            <template x-for="i in 3">
+                                <tr class="animate-pulse">
+                                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-3/4"></div></td>
+                                    <td class="px-4 py-4"><div class="h-8 bg-gray-200 rounded w-16 mx-auto"></div></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white">
+                            <template x-if="categories.length === 0">
+                                <tr>
+                                    <td colspan="2" class="text-center py-10">
+                                        <div class="flex flex-col items-center justify-center">
+                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-28 md:w-32 h-auto mb-3 opacity-90 hover:scale-105 transition-transform duration-300">
+                                            <h4 class="text-gray-700 font-bold text-base mb-1">Kategori Kosong!</h4>
+                                            <p class="text-gray-500 font-medium text-xs text-center">Belum ada kategori yang ditambahkan.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-for="c in categories" :key="c.id">
+                                <tr class="hover:bg-gray-50 transition duration-150">
+                                    <td class="px-4 py-3 font-semibold text-gray-700" x-text="c.category_name"></td>
+                                    <td class="px-4 py-3 text-center">
+                                        <div class="flex justify-center gap-2">
                                             <button @click="openEditCategory(c)" class="w-9 h-9 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen"></i></button>
                                             <button @click="askDeleteCategory(c)" class="w-9 h-9 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-trash"></i></button>
                                         </div>
-                                    </template>
-                                    <template x-if="showCategoryTrash">
-                                        <div class="flex gap-2">
-                                            <button @click="askRestoreCategory(c)" class="w-9 h-9 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-md shadow-sm transition-colors" title="Pulihkan">
-                                                <i class="fas fa-undo"></i>
-                                            </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
-                                            <button @click="askForceDeleteCategory(c)" class="w-9 h-9 flex items-center justify-center bg-red-700 hover:bg-red-800 text-white rounded-md shadow-sm transition-colors" title="Hapus Permanen">
-                                                <i class="fas fa-times"></i>
-                                            </button>
+            <div x-show="showCategoryTrash" style="display: none;" class="w-full">
+                
+                <div class="px-4 py-3 flex items-center justify-between border-b"
+                     :class="selectedCategoryIds.length > 0 ? 'bg-red-50/70 border-red-100' : 'bg-rose-50/30 border-rose-50'">
+                    
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" @click="toggleAllCategories()" :checked="categories.length > 0 && selectedCategoryIds.length === categories.length" 
+                               class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer accent-white bg-white">
+                        <span class="text-xs font-bold text-gray-700">
+                            <span x-text="selectedCategoryIds.length"></span> dipilih
+                        </span>
+                    </div>
+                    
+                    <div x-show="selectedCategoryIds.length > 0" class="flex items-center gap-3" x-transition>
+                        <button @click="bulkAction('category', 'restore')" class="text-green-600 hover:text-green-800 text-xs font-bold flex items-center gap-1 transition-colors" title="Pulihkan">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                        <button @click="bulkAction('category', 'delete')" class="text-red-600 hover:text-red-800 text-xs font-bold flex items-center gap-1 transition-colors" title="Hapus Permanen">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full min-w-max text-sm font-sans">
+                        <thead class="bg-gray-50 text-gray-700">
+                            <tr>
+                                <th class="px-3 py-3 w-10 border-b border-gray-200"></th>
+                                <th class="px-3 py-3 text-left font-bold border-b border-gray-200">Kategori</th>
+                                <th class="px-3 py-3 text-center font-bold border-b border-gray-200">Dihapus</th>
+                                <th class="px-3 py-3 text-center font-bold border-b border-gray-200">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100">
+                            <tr><td colspan="4" class="text-center py-6 text-gray-400 text-xs">Memuat data sampah...</td></tr>
+                        </tbody>
+                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white">
+                            <template x-if="categories.length === 0">
+                                <tr>
+                                    <td colspan="4" class="text-center py-10">
+                                        <div class="flex flex-col items-center justify-center">
+                                            <i class="fas fa-trash-restore text-3xl text-gray-300 mb-2"></i>
+                                            <p class="text-gray-500 font-medium text-xs">Sampah kategori kosong.</p>
                                         </div>
-                                    </template>
-                                </div>
-                            </td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
+                                    </td>
+                                </tr>
+                            </template>
+
+                            <template x-for="c in categories" :key="c.id">
+                                <tr class="hover:bg-gray-50 transition duration-150 group">
+                                    <td class="px-3 py-3 text-center">
+                                        <input type="checkbox" :value="c.id" x-model="selectedCategoryIds" class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer">
+                                    </td>
+                                    <td class="px-3 py-3 font-semibold text-gray-800" x-text="c.category_name"></td>
+                                    
+                                    <td class="px-3 py-3 text-center text-gray-500 text-[11px]">
+                                        <span x-text="c.deleted_at ? new Date(c.deleted_at).toLocaleString('id-ID', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}).replace(/\./g, ':') : '-'"></span>
+                                    </td>
+                                    
+                                    <td class="px-3 py-3 text-center">
+                                        <div class="flex justify-center gap-2">
+                                            <button @click="askRestoreCategory(c)" class="text-green-600 hover:text-green-800 transition-colors text-base" title="Pulihkan"><i class="fas fa-undo"></i></button>
+                                            <button @click="askForceDeleteCategory(c)" class="text-red-500 hover:text-red-700 transition-colors text-base" title="Hapus Permanen"><i class="fas fa-trash-alt"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="px-4 py-3 border-t border-gray-100 text-xs text-gray-500 bg-gray-50">
                 <span x-text="categories.length > 0 ? '1 - ' + categories.length + ' dari ' + categories.length : '0 data'"></span>
             </div>
         </div>
-    </div>
 
 </div>
 <div x-show="openProductModal" 
@@ -423,9 +515,10 @@ Manajemen Produk
                                             class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors">
                                         Batal
                                     </button>
-                                    <button type="submit"
-                                            class="rounded-lg bg-primary px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-primary/90 hover:shadow-lg transition-all transform active:scale-95">
-                                        Simpan
+                                    <button type="submit" :disabled="isSaving"
+                                            class="rounded-lg bg-primary px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-primary/90 hover:shadow-lg transition-all transform active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none">
+                                        <span x-show="!isSaving">Simpan</span>
+                                        <span x-show="isSaving"><i class="fas fa-circle-notch fa-spin mr-1"></i> Proses...</span>
                                     </button>
                                 </div>
 
@@ -547,9 +640,10 @@ Manajemen Produk
                                 class="px-4 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm transition-colors">
                                 Batal
                             </button>
-                            <button @click="saveCategory()" 
-                                class="px-4 py-2 bg-primary text-white rounded-md text-sm font-bold shadow hover:bg-primary/90 transition-colors">
-                                Simpan
+                            <button @click="saveCategory()" :disabled="isSaving"
+                                    class="px-4 py-2 bg-primary text-white rounded-md text-sm font-bold shadow hover:bg-primary/90 transition-colors disabled:opacity-70 disabled:cursor-not-allowed">
+                                <span x-show="!isSaving">Simpan</span>
+                                <span x-show="isSaving"><i class="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...</span>
                             </button>
                         </div>
                     </div>
