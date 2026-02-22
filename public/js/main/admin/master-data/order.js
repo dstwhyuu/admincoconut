@@ -4,6 +4,8 @@ document.addEventListener('alpine:init', () => {
         // 1. STATE UTAMA
         // =====================================================================
         activeFilter: 'all',
+        activePayment: 'all',
+        activeOrder: 'all',  
         activeSort: 'newest',
         keyword: '',
         currentTab: 'active',
@@ -13,6 +15,8 @@ document.addEventListener('alpine:init', () => {
 
         showFilterModal: false,
         tempFilter: 'all',
+        tempPayment: 'all',
+        tempOrder: 'all',
         tempSort: 'newest',
         
         isLoading: false,
@@ -53,6 +57,8 @@ document.addEventListener('alpine:init', () => {
         init() {
             const params = new URLSearchParams(window.location.search);
             this.activeFilter = params.get('filter') || 'all';
+            this.activePayment = params.get('payment') || 'all'; 
+            this.activeOrder = params.get('order_status') || 'all';
             this.activeSort = params.get('sort') || 'newest';
             this.keyword = params.get('keyword') || '';
             this.currentTab = params.get('tab') || 'active';
@@ -207,6 +213,8 @@ document.addEventListener('alpine:init', () => {
             this.showFilterModal = false;
 
             this.activeFilter = this.tempFilter;
+            this.activePayment = this.tempPayment;
+            this.activeOrder = this.tempOrder;
             this.activeSort = this.tempSort;
 
             const url = new URL(window.location.href);
@@ -226,6 +234,12 @@ document.addEventListener('alpine:init', () => {
 
             if (this.endDate) url.searchParams.set('end_date', this.endDate);
             else url.searchParams.delete('end_date');
+
+            if (this.activePayment !== 'all') url.searchParams.set('payment', this.activePayment);
+            else url.searchParams.delete('payment');
+
+            if (this.activeOrder !== 'all') url.searchParams.set('order_status', this.activeOrder);
+            else url.searchParams.delete('order_status');
 
             url.searchParams.delete('page');
 
@@ -259,6 +273,8 @@ document.addEventListener('alpine:init', () => {
 
         resetFilter() {
             this.tempFilter = 'all';
+            this.tempPayment = 'all'; 
+            this.tempOrder = 'all';
             this.tempSort = 'newest';
             this.keyword = '';
             this.startDate = '';
@@ -270,6 +286,8 @@ document.addEventListener('alpine:init', () => {
 
         openModal() {
             this.tempFilter = this.activeFilter;
+            this.tempPayment = this.activePayment;
+            this.tempOrder = this.activeOrder;
             this.tempSort = this.activeSort;
             this.showFilterModal = true;
         },

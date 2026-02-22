@@ -895,16 +895,19 @@ Manajemen Produk
                                 </div>
                             </div>
 
-                            <div class="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-3 bg-gray-50">
-                                <button @click="resetFilter()" type="button" 
-                                        class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors">
-                                    Reset
-                                </button>
-                                <button @click="applyFilter()" type="button" 
-                                        class="px-6 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:brightness-90 transition-all shadow-md">
-                                    Terapkan Filter
-                                </button>
-                            </div>
+                            <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-3 bg-gray-50/80 backdrop-blur-sm rounded-b-xl">
+                    
+                            <button @click="resetFilter()" 
+                                    class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-bold shadow-sm hover:bg-gray-100 hover:text-gray-900 transition-all flex items-center gap-2 active:scale-95">
+                                <span>Reset</span>
+                            </button>
+                            
+                            <button @click="applyFilter()" 
+                                    class="px-6 py-2.5 bg-primary text-white rounded-lg text-sm font-bold shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2 active:scale-95">
+                                <span>Terapkan Filter</span>
+                            </button>
+
+                        </div>
 
                         </div>
                     </div>

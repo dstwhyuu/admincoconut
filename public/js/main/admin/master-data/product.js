@@ -127,7 +127,11 @@ document.addEventListener('alpine:init', () => {
         // --- FILTER ---
         openFilter() { this.tempFilter = { ...this.filter }; this.openFilterModal = true; },
         applyFilter() { this.filter = { ...this.tempFilter }; this.openFilterModal = false; },
-        resetFilter() { this.tempFilter = { category: '', sortBy: 'newest' }; },
+        resetFilter() { 
+            this.tempFilter = { category: '', sortBy: 'newest' }; 
+            this.filter = { ...this.tempFilter }; // Terapkan reset ke tabel
+            this.openFilterModal = false; // Tutup modal otomatis
+        },
 
         // --- TOGGLE TRASH ---
         async toggleTrashProducts() {

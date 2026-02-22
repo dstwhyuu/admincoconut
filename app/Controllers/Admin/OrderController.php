@@ -70,10 +70,20 @@ class OrderController extends BaseController
             $this->orderModel->whereIn('status_order', ['selesai', 'batal']);
         }
 
-        // 6. FILTER TAMBAHAN
+        // 6. FILTER TAMBAHAN (TIPE ORDER)
         $filter = $this->request->getGet('filter');
-        if ($filter == 'event') $this->orderModel->where('order_type', 'event');
-        elseif ($filter == 'supply') $this->orderModel->where('order_type !=', 'event');
+        if ($filter == 'event') $this->orderModel->where('orders.order_type', 'event');
+        elseif ($filter == 'regular') $this->orderModel->where('orders.order_type !=', 'event'); // <-- BUG FIXED: supply diubah jadi regular
+
+        $payment = $this->request->getGet('payment');
+        if ($payment && $payment !== 'all') {
+            $this->orderModel->where('orders.status_bayar', $payment);
+        }
+
+        $orderStatus = $this->request->getGet('order_status');
+        if ($orderStatus && $orderStatus !== 'all') {
+            $this->orderModel->where('orders.status_order', $orderStatus);
+        }
 
         // 7. SORTING (DIPERBAIKI TOTAL)
         $sort = $this->request->getGet('sort') ?? 'newest';
@@ -143,6 +153,8 @@ class OrderController extends BaseController
             'stats' => $stats,
             'activeKeyword' => $keyword,
             'activeFilter' => $filter,
+            'activePayment' => $payment ?? 'all',
+            'activeOrder' => $orderStatus ?? 'all',
             'activeSort' => $sort,
             'currentTab' => $currentTab,
             'countActive' => $countActive,

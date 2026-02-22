@@ -73,7 +73,7 @@ Manajemen Order
                         <span>Riwayat Selesai</span>
                         
                         <?php if(isset($countHistoryUnpaid) && $countHistoryUnpaid > 0): ?>
-                            <span class="ml-1.5 h-5 min-w-[20px] px-1.5 rounded-full bg-red-100 text-red-600 text-[10px] font-extrabold border border-red-200 flex items-center justify-center animate-pulse shadow-sm" title="Belum Lunas">
+                            <span class="ml-1.5 h-5 min-w-[20px] px-1.5 rounded-full bg-red-100 text-red-600 text-[10px] font-extrabold border border-red-200 flex items-center justify-center shadow-sm" title="Belum Lunas">
                                 <?= $countHistoryUnpaid ?>
                             </span>
                         <?php endif; ?>
@@ -113,9 +113,14 @@ Manajemen Order
 
                 <div class="flex gap-2 w-full md:w-auto shrink-0">
                     
-                    <button @click="openModal()" class="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm flex items-center justify-center gap-2 whitespace-nowrap">
+                <button @click="openModal()" class="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm flex items-center justify-center gap-2 whitespace-nowrap">
                         <i class="fas fa-sliders-h text-primary"></i>
                         <span>Filter & Urutkan</span>
+                        
+                        <span x-show="activeFilter !== 'all' || activePayment !== 'all' || activeOrder !== 'all' || activeSort !== 'newest'" 
+                              style="display: none;" 
+                              class="w-2.5 h-2.5 bg-red-500 rounded-full ml-1">
+                        </span>
                     </button>
 
                     <a href="/admin/order/new" class="px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-lg shadow hover:brightness-90 transition-all flex items-center justify-center gap-2 whitespace-nowrap">
@@ -513,39 +518,90 @@ Manajemen Order
                     <h3 class="text-lg font-bold text-gray-800">Filter Order</h3>
                     <button @click="closeModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-lg"></i></button>
                 </div>
-                <div class="px-6 py-6 space-y-6">
+                <div class="px-6 py-5 space-y-6 max-h-[70vh] overflow-y-auto no-scrollbar">
+                    
                     <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-3">Tipe Order</label>
-                        <div class="flex flex-wrap gap-2">
-                            <button @click="setTempFilter('all')" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempFilter === 'all' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Semua</button>
-                            <button @click="setTempFilter('event')" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempFilter === 'event' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Event</button>
-                            <button @click="setTempFilter('regular')" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempFilter === 'regular' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Reguler</button>
+                        <label class="block text-sm font-bold text-gray-700 mb-2.5">Tipe Order</label>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button @click="tempFilter = 'all'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempFilter === 'all' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Semua</button>
+                            <button @click="tempFilter = 'event'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempFilter === 'event' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Event</button>
+                            <button @click="tempFilter = 'regular'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempFilter === 'regular' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Reguler</button>
                         </div>
                     </div>
+
                     <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-3">Urutkan</label>
+                        <label class="block text-sm font-bold text-gray-700 mb-2.5">Status Pembayaran</label>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button @click="tempPayment = 'all'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempPayment === 'all' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Semua</button>
+                            <button @click="tempPayment = 'belum_bayar'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempPayment === 'belum_bayar' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Belum Bayar</button>
+                            <button @click="tempPayment = 'dp'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempPayment === 'dp' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">DP</button>
+                            <button @click="tempPayment = 'lunas'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempPayment === 'lunas' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Lunas</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2.5">Status Order</label>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button @click="tempOrder = 'all'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempOrder === 'all' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Semua</button>
+                            <button @click="tempOrder = 'pending'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempOrder === 'pending' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Pending</button>
+                            <button @click="tempOrder = 'proses'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempOrder === 'proses' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Proses</button>
+                            <button @click="tempOrder = 'selesai'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempOrder === 'selesai' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Selesai</button>
+                            <button @click="tempOrder = 'batal'" class="px-4 py-2 rounded-full text-xs font-bold border transition-all" :class="tempOrder === 'batal' ? 'bg-primary text-white border-primary ring-2 ring-primary/20 shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'">Batal</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2.5">Urutkan Berdasarkan</label>
                         <div class="grid grid-cols-2 gap-3">
-                            <div @click="setTempSort('newest')" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'newest' ? 'border-primary bg-purple-50 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center" :class="tempSort === 'newest' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'"><i class="fas fa-clock text-xs"></i></div>
+                            
+                            <div @click="tempSort = 'newest'" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'newest' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center transition-colors" :class="tempSort === 'newest' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'">
+                                    <i class="fas fa-clock text-xs"></i>
+                                </div>
                                 <div class="flex-1"><p class="text-xs font-bold text-gray-800">Terbaru</p></div>
+                                <i x-show="tempSort === 'newest'" class="fas fa-check-circle text-primary" style="display: none;"></i>
                             </div>
-                            <div @click="setTempSort('oldest')" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'oldest' ? 'border-primary bg-purple-50 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center" :class="tempSort === 'oldest' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'"><i class="fas fa-history text-xs"></i></div>
+
+                            <div @click="tempSort = 'oldest'" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'oldest' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center transition-colors" :class="tempSort === 'oldest' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'">
+                                    <i class="fas fa-history text-xs"></i>
+                                </div>
                                 <div class="flex-1"><p class="text-xs font-bold text-gray-800">Terlama</p></div>
+                                <i x-show="tempSort === 'oldest'" class="fas fa-check-circle text-primary" style="display: none;"></i>
                             </div>
-                            <div @click="setTempSort('price_high')" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'price_high' ? 'border-primary bg-purple-50 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center" :class="tempSort === 'price_high' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'"><i class="fas fa-sort-amount-up text-xs"></i></div>
+
+                            <div @click="tempSort = 'price_high'" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'price_high' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center transition-colors" :class="tempSort === 'price_high' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'">
+                                    <i class="fas fa-sort-amount-up text-xs"></i>
+                                </div>
                                 <div class="flex-1"><p class="text-xs font-bold text-gray-800">Tertinggi</p></div>
+                                <i x-show="tempSort === 'price_high'" class="fas fa-check-circle text-primary" style="display: none;"></i>
                             </div>
-                            <div @click="setTempSort('price_low')" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'price_low' ? 'border-primary bg-purple-50 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center" :class="tempSort === 'price_low' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'"><i class="fas fa-sort-amount-down-alt text-xs"></i></div>
+
+                            <div @click="tempSort = 'price_low'" class="cursor-pointer border rounded-lg p-3 flex items-center gap-3 transition-all" :class="tempSort === 'price_low' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-gray-200 hover:bg-gray-50'">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center transition-colors" :class="tempSort === 'price_low' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400'">
+                                    <i class="fas fa-sort-amount-down-alt text-xs"></i>
+                                </div>
                                 <div class="flex-1"><p class="text-xs font-bold text-gray-800">Terendah</p></div>
+                                <i x-show="tempSort === 'price_low'" class="fas fa-check-circle text-primary" style="display: none;"></i>
                             </div>
+
                         </div>
                     </div>
                 </div>
-                <div class="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-3 bg-gray-50">
-                    <button @click="applyFilter()" class="px-6 py-2 bg-primary text-white rounded-lg text-xs font-bold shadow-md">Terapkan Filter</button>
+
+                <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-3 bg-gray-50/80 backdrop-blur-sm rounded-b-xl">
+                    
+                    <button @click="resetFilter()" 
+                            class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-bold shadow-sm hover:bg-gray-100 hover:text-gray-900 transition-all flex items-center gap-2 active:scale-95">
+                        <span>Reset</span>
+                    </button>
+                    
+                    <button @click="applyFilter()" 
+                            class="px-6 py-2.5 bg-primary text-white rounded-lg text-sm font-bold shadow-md hover:bg-primary/90 hover:shadow-lg transition-all flex items-center gap-2 active:scale-95">
+                        <span>Terapkan Filter</span>
+                    </button>
+
                 </div>
             </div>
         </div>
