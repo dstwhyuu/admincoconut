@@ -580,60 +580,170 @@ Manajemen Pelanggan
             </div>
         </div>
     </div>    
-    <div x-show="bulkModal.show" style="display: none;" class="fixed inset-0 z-[100000] overflow-y-auto" role="dialog" aria-modal="true">
-        <div x-show="bulkModal.show" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="bulkModal.show = false"></div>
+    <div x-show="bulkModal.show" 
+        style="display: none;" 
+        class="fixed inset-0 z-[100000] overflow-y-auto"
+        aria-labelledby="modal-bulk-title" role="dialog" aria-modal="true">
+
+        <div x-show="bulkModal.show"
+            x-transition:enter="ease-out duration-300" 
+            x-transition:enter-start="opacity-0" 
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-200" 
+            x-transition:leave-start="opacity-100" 
+            x-transition:leave-end="opacity-0"
+            class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity"
+            @click="bulkModal.show = false"></div>
+
         <div class="fixed inset-0 z-[100000] w-screen overflow-y-auto">
             <div class="flex min-h-full items-center justify-center p-4">
-                <div x-show="bulkModal.show" class="relative w-full max-w-md transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all">
+                
+                <div x-show="bulkModal.show"
+                    x-transition:enter="ease-out duration-300" 
+                    x-transition:enter-start="opacity-0 scale-95 translate-y-4" 
+                    x-transition:enter-end="opacity-100 scale-100 translate-y-0" 
+                    x-transition:leave="ease-in duration-200" 
+                    x-transition:leave-start="opacity-100 scale-100 translate-y-0" 
+                    x-transition:leave-end="opacity-0 scale-95 translate-y-4"
+                    class="relative w-full max-w-md transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all">
+
                     <div class="flex items-center justify-between bg-primary px-6 py-4 text-white">
-                        <h3 class="text-lg font-bold tracking-wide" x-text="bulkModal.action === 'delete' ? 'Hapus Permanen' : 'Pulihkan Data'"></h3>
-                        <button @click="bulkModal.show = false" class="text-white/70 hover:text-white transition-colors"><i class="fas fa-times text-xl"></i></button>
+                        <h3 class="text-lg font-bold tracking-wide" 
+                            x-text="bulkModal.action === 'delete' ? 'Hapus Permanen' : 'Pulihkan Data'">
+                        </h3>
+                        <button @click="bulkModal.show = false" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
                     </div>
+
                     <div class="px-6 py-8 flex flex-col items-center text-center">
-                        <div class="mb-5 flex h-20 w-20 items-center justify-center rounded-full" :class="bulkModal.action === 'delete' ? 'bg-red-50' : 'bg-green-50'">
-                            <i x-show="bulkModal.action === 'delete'" class="fas fa-trash-alt text-3xl text-red-500"></i>
-                            <i x-show="bulkModal.action === 'restore'" class="fas fa-undo text-3xl text-green-500"></i>
+                        <div class="mb-5 flex h-20 w-20 items-center justify-center rounded-full transition-colors duration-200"
+                            :class="bulkModal.action === 'delete' ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'">
+                            <i x-show="bulkModal.action === 'delete'" class="fas fa-trash-alt text-4xl"></i>
+                            <i x-show="bulkModal.action === 'restore'" class="fas fa-undo text-4xl"></i>
                         </div>
-                        <p class="text-gray-600 text-lg mb-1">Apakah Anda yakin ingin <span x-text="bulkModal.action === 'delete' ? 'menghapus' : 'memulihkan'"></span></p>
-                        <p class="text-xl font-bold text-gray-800 mb-4"><span x-text="bulkModal.count"></span> data terpilih?</p>
-                        <div x-show="bulkModal.action === 'delete'" class="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-1.5 text-xs font-bold text-red-600 border border-red-100"><i class="fas fa-exclamation-triangle"></i> Permanen</div>
-                        <p x-show="bulkModal.action === 'restore'" class="text-sm text-gray-400">Anda dapat membatalkan tindakan ini nanti.</p>
+
+                        <p class="text-gray-600 text-lg mb-1">
+                            Apakah Anda yakin ingin <span x-text="bulkModal.action === 'delete' ? 'menghapus' : 'memulihkan'"></span>
+                        </p>
+                        <p class="text-xl font-bold text-gray-800 mb-4">
+                            <span x-text="bulkModal.count"></span> data terpilih?
+                        </p>
+
+                        <div x-show="bulkModal.action === 'delete'" 
+                            class="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-1.5 text-xs font-bold text-red-600 border border-red-100">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Permanen (Tidak bisa dibatalkan)
+                        </div>
+
+                        <p x-show="bulkModal.action === 'restore'" class="text-sm text-gray-400">
+                            Anda dapat membatalkan tindakan ini nanti.
+                        </p>
                     </div>
+
                     <div class="flex items-center justify-center gap-3 pb-8 px-6">
-                        <button type="button" @click="bulkModal.show = false" class="min-w-[100px] rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors">Batal</button>
-                        <button type="button" @click="executeBulkAction()" class="min-w-[100px] rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:brightness-90" :class="bulkModal.action === 'delete' ? 'bg-red-600' : 'bg-green-600'"><span x-text="bulkModal.action === 'delete' ? 'Hapus Permanen' : 'Pulihkan'"></span></button>
+                        <button type="button" @click="bulkModal.show = false"
+                                class="min-w-[100px] rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors">
+                            Batal
+                        </button>
+
+                        <button type="button" @click="executeBulkAction()"
+                                class="min-w-[100px] rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:brightness-90 focus:ring-2 focus:ring-offset-1"
+                                :class="bulkModal.action === 'delete' ? 'bg-red-600 focus:ring-red-600' : 'bg-green-600 focus:ring-green-600'">
+                            <span x-text="bulkModal.action === 'delete' ? 'Hapus Permanen' : 'Pulihkan'"></span>
+                        </button>
                     </div>
+
                 </div>
             </div>
         </div>
     </div>
 
-    <div x-show="showDeleteModal" style="display: none;" class="fixed inset-0 z-[100000] overflow-y-auto" role="dialog" aria-modal="true">
-        <div x-show="showDeleteModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="showDeleteModal = false"></div>
-        <div class="fixed inset-0 z-[100000] w-screen overflow-y-auto">
-            <div class="flex min-h-full items-center justify-center p-4">
-                <div x-show="showDeleteModal" class="relative w-full max-w-md transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all">
-                    <div class="flex items-center justify-between bg-primary px-6 py-4 text-white">
-                        <h3 class="text-lg font-bold tracking-wide" x-text="deleteTarget.action === 'restore' ? 'Pulihkan Data' : (deleteTarget.action === 'force_delete' ? 'Hapus Permanen' : 'Hapus Data')"></h3>
-                        <button @click="showDeleteModal = false" class="text-white/70 hover:text-white transition-colors"><i class="fas fa-times text-xl"></i></button>
+    <div x-show="showDeleteModal" 
+        style="display: none;" 
+        class="fixed inset-0 z-[99999] overflow-y-auto"
+        aria-labelledby="modal-title" 
+        role="dialog" 
+        aria-modal="true">
+
+        <div x-show="showDeleteModal"
+            x-transition:enter="ease-out duration-300"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-in duration-200"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm transition-opacity"></div>
+
+        <div class="fixed inset-0 z-[99999] w-screen overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4 text-center">
+                
+                <div x-show="showDeleteModal"
+                    @click.outside="showDeleteModal = false"
+                    x-transition:enter="ease-out duration-300"
+                    x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+                    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave="ease-in duration-200"
+                    x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 scale-95 translate-y-4"
+                    class="relative w-full max-w-md transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all">
+                    
+                    <div class="flex items-center justify-between bg-primary px-5 py-3 text-white">
+                        <h3 class="text-lg font-bold tracking-wide" 
+                            x-text="deleteTarget.action === 'restore' ? 'Pulihkan Data' : (deleteTarget.action === 'force_delete' ? 'Hapus Permanen' : 'Hapus Data')">
+                        </h3>
+                        <button @click="showDeleteModal = false" class="text-white/80 hover:text-white transition-colors">
+                            <i class="fas fa-times text-lg"></i>
+                        </button>
                     </div>
-                    <div class="px-6 py-8 flex flex-col items-center text-center">
-                        <div class="mb-5 flex h-20 w-20 items-center justify-center rounded-full" :class="deleteTarget.action === 'restore' ? 'bg-green-50' : 'bg-red-50'">
-                            <i x-show="deleteTarget.action === 'restore'" class="fas fa-undo text-3xl text-green-500"></i>
-                            <i x-show="deleteTarget.action !== 'restore'" class="fas fa-trash-alt text-3xl text-red-500"></i>
+
+                    <div class="px-6 py-8 text-center flex flex-col items-center">
+                        
+                        <div class="mb-4 flex h-20 w-20 items-center justify-center rounded-full transition-colors duration-200"
+                            :class="{
+                                'bg-red-50 text-red-500': deleteTarget.action !== 'restore',
+                                'bg-green-50 text-green-500': deleteTarget.action === 'restore'
+                            }">
+                            <i x-show="deleteTarget.action === 'restore'" class="fas fa-undo text-4xl"></i>
+                            <i x-show="deleteTarget.action !== 'restore'" class="fas fa-trash-alt text-4xl"></i>
                         </div>
-                        <p class="text-gray-600 text-lg mb-1">Yakin ingin <span x-text="deleteTarget.action === 'restore' ? 'memulihkan' : 'menghapus'"></span> <strong x-text="deleteTarget.name"></strong>?</p>
-                        <div x-show="deleteTarget.action === 'force_delete'" class="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-1.5 text-xs font-bold text-red-600 border border-red-100 mt-2"><i class="fas fa-exclamation-triangle"></i> Permanen</div>
+
+                        <p class="text-gray-700 text-lg font-medium">
+                            Apakah Anda yakin ingin 
+                            <span x-text="deleteTarget.action === 'restore' ? 'memulihkan' : 'menghapus'"></span>
+                            <br>
+                            <span class="font-bold text-gray-900" x-text="deleteTarget.name"></span>?
+                        </p>
+
+                        <div class="mt-3 text-sm min-h-[20px]">
+                            <template x-if="deleteTarget.action === 'force_delete'">
+                                <div class="inline-flex items-center px-3 py-1 rounded-full bg-red-100 border border-red-200 text-red-700 font-semibold text-xs">
+                                    <i class="fas fa-exclamation-triangle mr-1.5"></i> Permanen (Tidak bisa dibatalkan)
+                                </div>
+                            </template>
+                            <template x-if="deleteTarget.action !== 'force_delete'">
+                                <span class="text-gray-400 text-xs">Anda dapat membatalkan tindakan ini nanti.</span>
+                            </template>
+                        </div>
                     </div>
-                    <div class="flex items-center justify-center gap-3 pb-8 px-6">
-                        <button type="button" @click="showDeleteModal = false" class="min-w-[100px] rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors">Batal</button>
-                        <button type="button" @click="confirmDelete()" class="min-w-[100px] rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:brightness-90" :class="deleteTarget.action === 'restore' ? 'bg-green-600' : 'bg-red-600'"><span x-text="deleteTarget.action === 'restore' ? 'Pulihkan' : 'Hapus'"></span></button>
+
+                    <div class="flex justify-center gap-3 bg-gray-50 px-6 py-4">
+                        <button @click="showDeleteModal = false" type="button" 
+                                class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors">
+                            Batal
+                        </button>
+
+                        <button @click="confirmDelete()" type="button" 
+                                :class="deleteTarget.action === 'restore' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'"
+                                class="rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:shadow-lg focus:ring-2 focus:ring-offset-1"
+                                x-text="deleteTarget.action === 'restore' ? 'Pulihkan' : (deleteTarget.action === 'force_delete' ? 'Hapus Permanen' : 'Hapus')">
+                        </button>
                     </div>
+
                 </div>
             </div>
         </div>
     </div>
-
     <div x-show="toast.show" style="display: none;" class="fixed top-5 right-5 z-[100000] w-full max-w-sm overflow-hidden rounded-lg bg-white shadow-lg border-l-4" :class="toast.type === 'success' ? 'border-green-500' : 'border-red-500'">
         <div class="p-4 flex items-start">
             <div class="flex-shrink-0">
