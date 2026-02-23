@@ -206,6 +206,7 @@ class OrderController extends BaseController
             'order_type'        => $json->type,
             'tgl_order'         => $json->date,
             'catatan'           => $json->notes,
+            'alamat_pengiriman' => $json->delivery_address ?? null,
             'total_tagihan'     => $grandTotal,
             'jumlah_uang_muka'  => $dp,
             'status_bayar'      => $statusBayar,
@@ -403,10 +404,10 @@ class OrderController extends BaseController
                 'client_id'         => $json->client_id,
                 'order_type'        => $json->type,
                 'tgl_order'         => $json->date,
-                // Jam dihapus
                 'event_time_start'  => null,
                 'event_time_end'    => null,        
                 'catatan'           => $json->notes,
+                'alamat_pengiriman' => $json->delivery_address ?? null,
                 'total_tagihan'     => $grandTotal,
                 'jumlah_uang_muka'  => $json->down_payment,
             ]);

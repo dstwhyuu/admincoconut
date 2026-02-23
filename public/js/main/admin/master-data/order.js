@@ -390,6 +390,17 @@ document.addEventListener('alpine:init', () => {
         // --- MANAJEMEN ITEM ---
         addItem() {
             this.form.items.push({ product_id: '', qty: 1, price: 0 });
+
+            this.$nextTick(() => {
+                const container = document.getElementById('area-item-pesanan');
+                if (container) {
+                    // Scroll mulus ke bagian paling bawah
+                    container.scrollTo({
+                        top: container.scrollHeight,
+                        behavior: 'smooth'
+                    });
+                }
+            }); 
         },
 
         removeItem(index) {

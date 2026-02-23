@@ -888,7 +888,6 @@ Manajemen Produk
                                                 <p class="text-xs font-bold text-gray-800">Termahal</p>
                                                 <p class="text-[10px] text-gray-500">Harga Tinggi</p>
                                             </div>
-                                            <i x-show="tempFilter.sortBy === 'price_high'" class="fas fa-check-circle text-primary text-sm"></i>
                                         </div>
 
                                     </div>

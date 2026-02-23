@@ -160,7 +160,9 @@
                     <div class="address-text">
                         <?php if($client): ?>
                             <strong style="font-size: 13px;"><?= $client['business_name'] ?></strong><br>
-                            <?= $client['address'] ?><br>
+                            
+                            <?= !empty($order['alamat_pengiriman']) ? nl2br($order['alamat_pengiriman']) : $client['address'] ?><br>
+                            
                         <?php else: ?>
                             -
                         <?php endif; ?>

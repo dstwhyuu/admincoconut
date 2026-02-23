@@ -15,8 +15,8 @@ class OrderModel extends Model
     // TIDAK ADA LAGI 'shipping_fee' DISINI
     protected $allowedFields = [
         'no_order', 'client_id', 'order_type', 'tgl_order', 
-        'status_order', 'total_tagihan', 'jumlah_uang_muka', 
-        'status_bayar', 'catatan', 'deleted_at' // <--- Pastikan status_order & status_bayar ada disini!
+        'alamat_pengiriman', 'status_order', 'total_tagihan',
+        'jumlah_uang_muka', 'status_bayar', 'catatan', 'deleted_at'
     ];
 
     protected $useTimestamps = true;
