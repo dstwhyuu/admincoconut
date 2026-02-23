@@ -330,55 +330,67 @@ class ReportController extends BaseController
                 return $this->response->setJSON(['status'=>'error', 'message'=>'Library belum terinstall.']);
             }
 
+            // ==========================================
             // AMBIL DATA TRANSAKSI (Khusus untuk Excel)
+            // ==========================================
             $transactions = $db->table('orders')
-                ->select('orders.tgl_order, orders.id, clients.business_name as customer_name, orders.order_type, orders.status_order, orders.status_bayar, orders.total_tagihan, orders.jumlah_uang_muka')
+                // PERBAIKAN 1: Tambahkan 'orders.created_at' ke dalam select agar kita bisa mengambil jamnya
+                ->select('orders.tgl_order, orders.created_at, orders.id, clients.business_name as customer_name, orders.order_type, orders.status_order, orders.status_bayar, orders.total_tagihan, orders.jumlah_uang_muka')
                 ->join('clients', 'clients.id_client = orders.client_id', 'left')
                 ->where('orders.status_order !=', 'batal')
                 ->where('DATE(orders.tgl_order) >=', $start)->where('DATE(orders.tgl_order) <=', $end)
                 ->orderBy('orders.tgl_order', 'ASC')
                 ->get()->getResultArray();
 
-                $spreadsheet = new Spreadsheet();
-                $formatRupiah = 'Rp #,##0'; 
-    
-                // ==========================================
-                // GLOBAL STYLE: SEMUA RATA TENGAH (CENTER)
-                // ==========================================
-                $spreadsheet->getDefaultStyle()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $spreadsheet->getDefaultStyle()->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+            $spreadsheet = new Spreadsheet();
+            $formatRupiah = 'Rp #,##0'; 
+
+            // ==========================================
+            // GLOBAL STYLE: SEMUA RATA TENGAH (CENTER)
+            // ==========================================
+            $spreadsheet->getDefaultStyle()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $spreadsheet->getDefaultStyle()->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+            
+            // Style Header Default (Untuk Sheet 2, 3, 4)
+            $headerStyle = [
+                'font' => ['bold' => true, 'color' => ['argb' => Color::COLOR_WHITE]],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF005580']], 
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]]
+            ];
+
+            // ==========================================
+            // SHEET 2: TRANSAKSI (DATA MENTAH)
+            // ==========================================
+            $sheet2 = $spreadsheet->createSheet(1);
+            $sheet2->setTitle('Transaksi');
+            $sheet2->getTabColor()->setRGB('FF9900'); 
+            
+            $headers = ['No', 'Tanggal', 'Nama Pelanggan', 'Tipe Order', 'Status', 'Pembayaran', 'Tagihan', 'DP / Bayar', 'Sisa Tagihan'];
+            $col = 'A'; foreach($headers as $h) { $sheet2->setCellValue($col.'1', $h); $col++; }
+            $sheet2->getStyle('A1:I1')->applyFromArray($headerStyle);
+            
+            $row = 2; $no = 1;
+            foreach ($transactions as $t) {
+                $sheet2->setCellValue('A'.$row, $no++);
                 
-                // Style Header Default (Untuk Sheet 2, 3, 4)
-                $headerStyle = [
-                    'font' => ['bold' => true, 'color' => ['argb' => Color::COLOR_WHITE]],
-                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF005580']], 
-                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]]
-                ];
-    
-                // ==========================================
-                // SHEET 2: TRANSAKSI (DATA MENTAH)
-                // ==========================================
-                $sheet2 = $spreadsheet->createSheet(1);
-                $sheet2->setTitle('Transaksi');
-                $sheet2->getTabColor()->setRGB('FF9900'); 
+                // PERBAIKAN 2: Gunakan created_at untuk Jam. (Jika data lama created_at nya kosong, fallback ke tgl_order 00:00)
+                $waktuTransaksi = !empty($t['created_at']) ? $t['created_at'] : $t['tgl_order'] . ' 00:00:00';
+                $sheet2->setCellValue('B'.$row, date('d/m/Y H:i', strtotime($waktuTransaksi)));
                 
-                $headers = ['No', 'Tanggal', 'Nama Pelanggan', 'Tipe Order', 'Status', 'Pembayaran', 'Tagihan', 'DP / Bayar', 'Sisa Tagihan'];
-                $col = 'A'; foreach($headers as $h) { $sheet2->setCellValue($col.'1', $h); $col++; }
-                $sheet2->getStyle('A1:I1')->applyFromArray($headerStyle);
+                $sheet2->setCellValue('C'.$row, $t['customer_name'] ?? 'Umum');
                 
-                $row = 2; $no = 1;
-                foreach ($transactions as $t) {
-                    $sheet2->setCellValue('A'.$row, $no++);
-                    $sheet2->setCellValue('B'.$row, date('d/m/Y H:i', strtotime($t['tgl_order'])));
-                    $sheet2->setCellValue('C'.$row, $t['customer_name'] ?? 'Umum');
-                    $sheet2->setCellValue('D'.$row, strtoupper($t['order_type']));
-                    $sheet2->setCellValue('E'.$row, strtoupper($t['status_order']));
-                    $sheet2->setCellValue('F'.$row, strtoupper($t['status_bayar']));
-                    $sheet2->setCellValue('G'.$row, $t['total_tagihan']);
-                    $sheet2->setCellValue('H'.$row, $t['jumlah_uang_muka']);
-                    $sheet2->setCellValue('I'.$row, "=G{$row}-H{$row}");
-                    $row++;
-                }
+                // PERBAIKAN 3: Jika tipe datanya 'event' cetak EVENT, selain itu (termasuk supply atau kosong) cetak REGULER
+                $tipe = strtolower($t['order_type']);
+                $cetakTipe = ($tipe == 'event') ? 'EVENT' : 'REGULER';
+                $sheet2->setCellValue('D'.$row, $cetakTipe);
+                
+                $sheet2->setCellValue('E'.$row, strtoupper($t['status_order']));
+                $sheet2->setCellValue('F'.$row, strtoupper($t['status_bayar']));
+                $sheet2->setCellValue('G'.$row, $t['total_tagihan']);
+                $sheet2->setCellValue('H'.$row, $t['jumlah_uang_muka']);
+                $sheet2->setCellValue('I'.$row, "=G{$row}-H{$row}");
+                $row++;
+            }
                 
                 $lastRowTrx = $row - 1;
                 $sheet2->setCellValue('F'.$row, 'TOTAL:')->getStyle('F'.$row)->getFont()->setBold(true);
@@ -467,61 +479,79 @@ class ReportController extends BaseController
                 $sheet4->freezePane('A2');
     
     
-                // ==========================================
-                // SHEET 1: EXECUTIVE SUMMARY (DESAIN BARU!)
-                // ==========================================
-                $spreadsheet->setActiveSheetIndex(0);
-                $sheet1 = $spreadsheet->getActiveSheet();
-                $sheet1->setTitle('Ringkasan');
-                $sheet1->getTabColor()->setRGB('FF0000'); 
-    
-                // Kop Surat (Di-merge agar rapi di tengah tabel)
-                $sheet1->setCellValue('B2', 'BALI COCONUT ART')->mergeCells('B2:C2');
-                $sheet1->getStyle('B2')->getFont()->setBold(true)->setSize(16);
-                $sheet1->setCellValue('B3', 'Laporan Kinerja Bisnis (Executive Summary)')->mergeCells('B3:C3');
-                $sheet1->setCellValue('B4', "Periode: " . date('d M Y', strtotime($start)) . " - " . date('d M Y', strtotime($end)))->mergeCells('B4:C4');
-                $sheet1->getStyle('B4')->getFont()->setItalic(true);
-                
-                // Header Tabel Ringkasan (Elegan & Clean)
-                $sheet1->setCellValue('B6', 'DESKRIPSI KEUANGAN');
-                $sheet1->setCellValue('C6', 'TOTAL / NOMINAL');
-                $sheet1->getStyle('B6:C6')->getFont()->setBold(true);
-                $sheet1->getStyle('B6:C6')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF0F0F0'); // Abu-abu muda
-                $sheet1->getStyle('B6:C6')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-    
-                // Isi Data (Menggunakan Link Rumus ke Sheet Lain)
-                $sheet1->setCellValue('B7', 'Total Transaksi');
-                $sheet1->setCellValue('C7', "=Transaksi!F{$lastRowTrx}"); 
-    
-                $sheet1->setCellValue('B8', 'Total Omset (Kotor)');
-                $sheet1->setCellValue('C8', "=Transaksi!G{$row}"); 
-                
-                $sheet1->setCellValue('B9', 'Uang Muka (Masuk)');
-                $sheet1->setCellValue('C9', "=Transaksi!H{$row}"); 
-                
-                $sheet1->setCellValue('B10', 'Piutang (Belum Lunas)');
-                $sheet1->setCellValue('C10', "=Transaksi!I{$row}"); 
-    
-                $sheet1->setCellValue('B11', 'Total Modal (HPP)');
-                $sheet1->setCellValue('C11', "=Produk!E{$row}"); 
-                
-                $sheet1->setCellValue('B12', 'PROFIT BERSIH');
-                $sheet1->setCellValue('C12', "=Produk!G{$row}"); 
-    
-                // Style Borders untuk seluruh isi tabel
-                $sheet1->getStyle('B7:C12')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-                
-                // Style Khusus Baris Profit (Highlight Lembut)
-                $sheet1->getStyle('B12:C12')->getFont()->setBold(true);
-                $sheet1->getStyle('B12:C12')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE2EFDA'); // Hijau sangat soft
-                
-                // Format Rupiah & Lebar Kolom
-                $sheet1->getColumnDimension('B')->setWidth(30);
-                $sheet1->getColumnDimension('C')->setWidth(25);
-                $sheet1->getStyle('C8:C12')->getNumberFormat()->setFormatCode($formatRupiah);
-                
-                // Matikan Gridlines Bawaan Excel
-                $sheet1->setShowGridlines(false);
+               // ==========================================
+            // SHEET 1: EXECUTIVE SUMMARY (FIXED & CENTERED)
+            // ==========================================
+            $spreadsheet->setActiveSheetIndex(0);
+            $sheet1 = $spreadsheet->getActiveSheet();
+            $sheet1->setTitle('Ringkasan');
+            $sheet1->getTabColor()->setRGB('FF0000'); 
+
+            // Simpan posisi baris TOTAL dari sheet sebelumnya agar tidak ngawur
+            $totRowTrx = $lastRowTrx + 1;
+            $totRowPrd = $lastRowPrd + 1;
+            $jumlahTransaksi = count($transactions);
+
+            // Kop Surat (Digeser ke kolom D & E agar berada di tengah layar)
+            $sheet1->setCellValue('D3', 'BALI COCONUT ART')->mergeCells('D3:E3');
+            $sheet1->getStyle('D3')->getFont()->setBold(true)->setSize(16);
+            $sheet1->getStyle('D3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            
+            $sheet1->setCellValue('D4', 'Laporan Kinerja Bisnis (Executive Summary)')->mergeCells('D4:E4');
+            $sheet1->getStyle('D4')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            
+            $sheet1->setCellValue('D5', "Periode: " . date('d M Y', strtotime($start)) . " - " . date('d M Y', strtotime($end)))->mergeCells('D5:E5');
+            $sheet1->getStyle('D5')->getFont()->setItalic(true);
+            $sheet1->getStyle('D5')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            
+            // Header Tabel Ringkasan
+            $sheet1->setCellValue('D7', 'DESKRIPSI KEUANGAN');
+            $sheet1->setCellValue('E7', 'TOTAL / NOMINAL');
+            $sheet1->getStyle('D7:E7')->getFont()->setBold(true);
+            $sheet1->getStyle('D7:E7')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF0F0F0'); // Abu-abu muda
+            $sheet1->getStyle('D7:E7')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+            $sheet1->getStyle('D7:E7')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            // Isi Data (Rumus sudah diperbaiki dan akurat 100%)
+            $sheet1->setCellValue('D8', 'Total Transaksi');
+            $sheet1->setCellValue('E8', $jumlahTransaksi . ' Transaksi'); // Fix tulisan DP
+            $sheet1->getStyle('E8')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            $sheet1->setCellValue('D9', 'Total Omset (Kotor)');
+            $sheet1->setCellValue('E9', "=Transaksi!G{$totRowTrx}"); 
+            
+            $sheet1->setCellValue('D10', 'Uang Muka (Masuk)');
+            $sheet1->setCellValue('E10', "=Transaksi!H{$totRowTrx}"); 
+            
+            $sheet1->setCellValue('D11', 'Piutang (Belum Lunas)');
+            $sheet1->setCellValue('E11', "=Transaksi!I{$totRowTrx}"); 
+
+            $sheet1->setCellValue('D12', 'Total Modal (HPP)');
+            $sheet1->setCellValue('E12', "=Produk!E{$totRowPrd}"); 
+            
+            $sheet1->setCellValue('D13', 'PROFIT BERSIH');
+            $sheet1->setCellValue('E13', "=Produk!G{$totRowPrd}"); 
+
+            // Style Borders & Alignment untuk seluruh isi tabel
+            $sheet1->getStyle('D8:E13')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+            $sheet1->getStyle('D8:E13')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            
+            // Style Khusus Baris Profit (Highlight Lembut)
+            $sheet1->getStyle('D13:E13')->getFont()->setBold(true);
+            $sheet1->getStyle('D13:E13')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE2EFDA'); // Hijau soft
+            
+            // Trik Meletakkan di Tengah: Set lebar kolom A, B, C sebagai pendorong
+            $sheet1->getColumnDimension('A')->setWidth(15);
+            $sheet1->getColumnDimension('B')->setWidth(15);
+            $sheet1->getColumnDimension('C')->setWidth(15);
+            $sheet1->getColumnDimension('D')->setWidth(35); // Kolom Label
+            $sheet1->getColumnDimension('E')->setWidth(30); // Kolom Nominal
+            
+            // Format Rupiah khusus baris 9 sampai 13
+            $sheet1->getStyle('E9:E13')->getNumberFormat()->setFormatCode($formatRupiah);
+            
+            // Matikan Gridlines Bawaan Excel agar background putih bersih
+            $sheet1->setShowGridlines(false);
     
     
                 // ==========================================
