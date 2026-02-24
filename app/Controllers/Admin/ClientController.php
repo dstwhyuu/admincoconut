@@ -117,8 +117,27 @@ class ClientController extends BaseController
 
     public function deleteType($id)
     {
+        // 1. CEK DULU
+        $clientCount = $this->clientModel->where('client_type_id', $id)
+                                         ->where('deleted_at', null)
+                                         ->countAllResults();
+
+        // 2. JIKA DIPAKAI: Kembalikan JSON normal (tanpa setStatusCode 400)
+        if ($clientCount > 0) {
+            return $this->response->setJSON([
+                'success' => false,
+                'status'  => 'error',
+                'message' => "Gagal! Tipe ini sedang digunakan oleh $clientCount pelanggan aktif."
+            ]);
+        }
+
+        // 3. JIKA AMAN
         $this->typeModel->delete($id);
-        return $this->response->setJSON(['message' => 'Tipe dipindahkan ke sampah']);
+        return $this->response->setJSON([
+            'success' => true, 
+            'status'  => 'success', 
+            'message' => 'Tipe dipindahkan ke sampah'
+        ]);
     }
 
     // ==========================================
@@ -141,16 +160,58 @@ class ClientController extends BaseController
     {
         $json = $this->request->getJSON();
         if (!empty($json->ids)) {
-            $this->clientModel->builder()->whereIn('id_client', $json->ids)->update(['deleted_at' => null]);
-            return $this->response->setJSON(['message' => count($json->ids) . ' data dipulihkan']);
+            
+            // 1. Ambil data client yang ada di tong sampah berdasarkan ID yang dikirim
+            $clients = $this->clientModel->onlyDeleted()->whereIn('id_client', $json->ids)->findAll();
+            $resetCount = 0;
+
+            foreach ($clients as $c) {
+                // 2. Cek apakah tipe pelanggannya masih hidup/ada di database?
+                $tipeAman = true;
+                if (!empty($c['client_type_id'])) {
+                    $type = $this->typeModel->find($c['client_type_id']);
+                    if (!$type) {
+                        $tipeAman = false; // Tipe aslinya sudah musnah
+                    }
+                }
+
+                // 3. Siapkan data pemulihan (Hapus deleted_at)
+                $updateData = ['deleted_at' => null];
+                
+                // 4. JURUS AUTO-RESET: Jika tipe musnah, kosongkan client_type_id
+                if (!$tipeAman) {
+                    $updateData['client_type_id'] = null; 
+                    $resetCount++;
+                }
+
+                // 5. Eksekusi update per pelanggan
+                $this->clientModel->db->table('clients')
+                     ->where('id_client', $c['id_client'])
+                     ->update($updateData);
+            }
+
+            // 6. Susun pesan laporan dinamis
+            $total = count($json->ids);
+            $msg = "$total data pelanggan berhasil dipulihkan.";
+            
+            if ($resetCount > 0) {
+                $msg .= " ($resetCount pelanggan direset menjadi 'Tanpa Tipe' karena tipe asalnya telah dihapus).";
+            }
+            
+            return $this->response->setJSON([
+                'status' => 'success', 
+                'message' => $msg
+            ]);
         }
-        return $this->response->setStatusCode(400);
+        
+        return $this->response->setStatusCode(400)->setJSON([
+            'status' => 'error', 
+            'message' => 'Tidak ada data yang dipilih'
+        ]);
     }
 
-    // Ganti nama fungsi ini jadi 'forceDeleteMultipleClient' jika error "Method not found" masih muncul
     public function forceDeleteMultipleClient()
     {
-        // 1. Ambil Data ID dari JSON yang dikirim JS
         $json = $this->request->getJSON();
         $ids = $json->ids ?? [];
 

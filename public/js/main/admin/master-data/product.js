@@ -340,14 +340,26 @@ document.addEventListener('alpine:init', () => {
 
             try {
                 const res = await fetch(url, { method: method });
+                const data = await res.json(); 
+
                 if (res.ok) {
-                    this.showDeleteModal = false;
-                    let msg = t.action === 'restore' ? 'Data berhasil dipulihkan!' : 'Data berhasil dihapus.';
-                    this.showToast(msg, 'success'); 
-                    if(t.type === 'product') await this.fetchProducts();
-                    else await this.fetchCategories();
-                } else { this.showToast("Gagal memproses tindakan.", 'error'); }
-            } catch (e) { this.showToast("Terjadi kesalahan sistem.", 'error'); }
+                    if (data.status === 'error' || data.success === false) {
+                        this.showDeleteModal = false;
+                        this.showToast(data.message, 'error'); 
+                    } else {
+                        this.showDeleteModal = false;
+                        let msg = data.message || (t.action === 'restore' ? 'Data berhasil dipulihkan!' : 'Data berhasil dihapus.');
+                        this.showToast(msg, 'success'); 
+                        
+                        if(t.type === 'product') await this.fetchProducts();
+                        else await this.fetchCategories();
+                    }
+                } else { 
+                    this.showToast(data.message || "Gagal memproses tindakan.", 'error'); 
+                }
+            } catch (e) { 
+                this.showToast("Terjadi kesalahan sistem.", 'error'); 
+            }
         },
 
         // ==========================================================

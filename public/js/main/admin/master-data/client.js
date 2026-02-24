@@ -453,13 +453,25 @@ document.addEventListener('alpine:init', () => {
 
             try {
                 const res = await fetch(url, { method: method });
+                const data = await res.json(); 
+
                 if (res.ok) {
-                    this.showDeleteModal = false;
-                    this.showToast('Berhasil dipindahkan ke sampah', 'success'); 
-                    if(t.type === 'client') await this.fetchClients();
-                    else await this.fetchTypes();
+                    if (data.status === 'error' || data.success === false) {
+                        this.showDeleteModal = false;
+                        this.showToast(data.message, 'error'); 
+                    } else {
+                        this.showDeleteModal = false;
+                        this.showToast(data.message || 'Berhasil dipindahkan ke sampah', 'success'); 
+                        
+                        if(t.type === 'client') await this.fetchClients();
+                        else await this.fetchTypes();
+                    }
+                } else {
+                    this.showToast(data.message || "Gagal memproses tindakan.", 'error'); 
                 }
-            } catch (e) { this.showToast("Error", 'error'); }
+            } catch (e) { 
+                this.showToast("Error sistem", 'error'); 
+            }
         },
 
         // --- UTILS ---

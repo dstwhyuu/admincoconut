@@ -167,11 +167,25 @@ class ProductController extends BaseController
 
     public function deleteCategory($id)
     {
-        $this->categoryModel->delete($id);
-        return $this->response->setJSON(['message' => 'Kategori dihapus']);
-    }
+        $productCount = $this->productModel->where('category_id', $id)
+                                           ->where('deleted_at', null)
+                                           ->countAllResults();
 
-    // --- FITUR SAMPAH (TRASH) ---
+        if ($productCount > 0) {
+            return $this->response->setJSON([
+                'success' => false,
+                'status'  => 'error',
+                'message' => "Gagal! Kategori ini sedang digunakan oleh $productCount produk aktif."
+            ]);
+        }
+
+        $this->categoryModel->delete($id);
+        return $this->response->setJSON([
+            'success' => true, 
+            'status'  => 'success', 
+            'message' => 'Kategori berhasil dihapus'
+        ]);
+    }
 
     // 1. Ambil Data Sampah
     public function trashData()
@@ -198,11 +212,33 @@ class ProductController extends BaseController
     public function restore($id = null)
     {
         if ($id) {
-            $this->productModel->db->table('products')
-                ->where('id_product', $id) 
-                ->update(['deleted_at' => null]);
+            $product = $this->productModel->onlyDeleted()->find($id);
             
-            return $this->response->setJSON(['message' => 'Produk berhasil dipulihkan']);
+            if ($product) {
+                // 1. Cek apakah kategori aslinya masih hidup & aktif?
+                $kategoriAman = true;
+                if ($product['category_id']) {
+                    $cat = $this->categoryModel->find($product['category_id']);
+                    if (!$cat) $kategoriAman = false; 
+                }
+
+                $updateData = ['deleted_at' => null];
+                
+                if (!$kategoriAman) {
+                    $updateData['category_id'] = null; 
+                }
+
+                // 4. Eksekusi
+                $this->productModel->db->table('products')
+                    ->where('id_product', $id) 
+                    ->update($updateData);
+                
+                $msg = $kategoriAman 
+                    ? 'Produk berhasil dipulihkan.' 
+                    : 'Produk dipulihkan (Tanpa Kategori, karena kategori aslinya sudah terhapus).';
+
+                return $this->response->setJSON(['status' => 'success', 'message' => $msg]);
+            }
         }
         return $this->response->setStatusCode(400);
     }
@@ -211,11 +247,23 @@ class ProductController extends BaseController
     public function forceDelete($id = null)
     {
         if ($id) {
+            $hasOrders = $this->productModel->db->table('order_items')->where('product_id', $id)->countAllResults();
+            
+            if ($hasOrders > 0) {
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'message' => 'Gagal! Produk ini memiliki riwayat penjualan. Biarkan di tempat sampah agar tidak merusak data laporan keuangan Anda.'
+                ]);
+            }
+
             $this->productModel->db->table('products')
                 ->where('id_product', $id)
                 ->delete();
                 
-            return $this->response->setJSON(['message' => 'Produk dihapus permanen']);
+            return $this->response->setJSON([
+                'status' => 'success', 
+                'message' => 'Produk dihapus permanen'
+            ]);
         }
         return $this->response->setStatusCode(400);
     }
@@ -259,11 +307,35 @@ class ProductController extends BaseController
    {
        $data = $this->request->getJSON();
        if (!empty($data->ids)) {
-           $this->productModel->builder()
-                ->whereIn('id_product', $data->ids)
-                ->update(['deleted_at' => null]);
+           
+           $products = $this->productModel->onlyDeleted()->whereIn('id_product', $data->ids)->findAll();
+           $resetCount = 0;
+
+           foreach($products as $p) {
+               $kategoriAman = true;
+               if ($p['category_id']) {
+                   $cat = $this->categoryModel->find($p['category_id']);
+                   if (!$cat) $kategoriAman = false;
+               }
+
+               $updateData = ['deleted_at' => null];
+               if (!$kategoriAman) {
+                   $updateData['category_id'] = null; 
+                   $resetCount++;
+               }
+
+               $this->productModel->db->table('products')
+                    ->where('id_product', $p['id_product'])
+                    ->update($updateData);
+           }
+
+           $total = count($data->ids);
+           $msg = "$total produk berhasil dipulihkan.";
+           if ($resetCount > 0) {
+               $msg .= " ($resetCount produk direset menjadi 'Tanpa Kategori' karena kategori asal terhapus).";
+           }
                 
-           return $this->response->setJSON(['message' => count($data->ids) . ' produk berhasil dipulihkan']);
+           return $this->response->setJSON(['status' => 'success', 'message' => $msg]);
        }
        return $this->response->setStatusCode(400)->setJSON(['message' => 'Gagal: Tidak ada ID yang dikirim']);
    }
@@ -272,11 +344,33 @@ class ProductController extends BaseController
    {
        $data = $this->request->getJSON();
        if (!empty($data->ids)) {
+           
+           // CEK DULU SEMUA BARANG YANG DICENTANG
+           $bermasalah = 0;
+           foreach ($data->ids as $id) {
+               $hasOrders = $this->productModel->db->table('order_items')->where('product_id', $id)->countAllResults();
+               if ($hasOrders > 0) {
+                   $bermasalah++; // Catat ada berapa produk yang tidak bisa dihapus
+               }
+           }
+
+           // JIKA ADA YANG BERMASALAH, TOLAK SEMUANYA
+           if ($bermasalah > 0) {
+               return $this->response->setJSON([
+                   'status' => 'error',
+                   'message' => "Gagal! Ada $bermasalah produk yang memiliki riwayat penjualan. Hilangkan centang pada produk tersebut agar proses bisa dilanjutkan."
+               ]);
+           }
+
+           // JIKA SEMUA AMAN
            $this->productModel->builder()
                 ->whereIn('id_product', $data->ids)
                 ->delete();
                 
-           return $this->response->setJSON(['message' => count($data->ids) . ' produk dihapus permanen']);
+           return $this->response->setJSON([
+               'status' => 'success', 
+               'message' => count($data->ids) . ' produk dihapus permanen'
+           ]);
        }
        return $this->response->setStatusCode(400)->setJSON(['message' => 'Gagal: Tidak ada ID yang dikirim']);
    }
