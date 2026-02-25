@@ -45,7 +45,7 @@ $jsConfig = [
     <div class="flex">
         <?= $this->include('components/sidebar'); ?>
 
-        <main class="flex-1 p-4 md:p-6 pb-40 overflow-y-auto h-[calc(100vh-64px)]">
+        <main class="flex-1 p-4 md:p-6 pb-20 overflow-y-auto h-[calc(100vh-64px)]">
             
         <div class="mb-1 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 
@@ -303,7 +303,7 @@ $jsConfig = [
                                 </div>
                             </div>
 
-                            <div class="grid gap-2">
+                            <div class="hidden xl:grid gap-2">
                                 <button @click="submitOrder()" 
                                         :disabled="isSubmitting || !form.client_id"
                                         class="w-full py-2.5 bg-primary text-white font-bold rounded-lg shadow-sm hover:brightness-90 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2 text-sm">
@@ -385,6 +385,21 @@ $jsConfig = [
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-3 px-4 z-50 xl:hidden shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)] flex justify-between items-center transition-all">
+                
+                <div class="flex flex-col">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Grand Total</span>
+                    <span class="text-lg font-black text-primary leading-none" x-text="formatRupiah(grandTotal)"></span>
+                </div>
+                
+                <button @click="submitOrder()" 
+                        :disabled="isSubmitting || !form.client_id || form.items.length === 0"
+                        class="px-6 py-2.5 bg-primary text-white font-bold rounded-xl shadow-md hover:bg-primary/90 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm">
+                    <i x-show="isSubmitting" class="fas fa-circle-notch fa-spin"></i>
+                    <span x-text="isSubmitting ? 'Memproses...' : 'Simpan Order'"></span>
+                </button>
+                
             </div>
 
         </main>

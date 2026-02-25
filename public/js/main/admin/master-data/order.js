@@ -24,7 +24,7 @@ document.addEventListener('alpine:init', () => {
         showInvoiceModal: false,
         invoiceHtml: '<div class="p-10 text-center"><i class="fas fa-circle-notch fa-spin text-3xl text-gray-300"></i><p class="mt-2 text-gray-400">Memuat Invoice...</p></div>',
         activeInvoiceId: null,
-        activeOrder: null,
+        previewOrderData: null,
 
         // STATE TOAST
         toast: {
@@ -251,12 +251,21 @@ document.addEventListener('alpine:init', () => {
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(html, 'text/html');
 
+                // 1. UPDATE TABEL PC
                 const newBody = doc.getElementById('order-tbody');
                 const currentBody = document.getElementById('order-tbody');
                 if (newBody && currentBody) {
                     currentBody.innerHTML = newBody.innerHTML;
                 }
 
+                // 2. UPDATE KARTU MOBILE (INI TAMBAHANNYA!)
+                const newMobileBody = doc.getElementById('order-mobile-list');
+                const currentMobileBody = document.getElementById('order-mobile-list');
+                if (newMobileBody && currentMobileBody) {
+                    currentMobileBody.innerHTML = newMobileBody.innerHTML;
+                }
+
+                // 3. UPDATE PAGINATION
                 const newPag = doc.getElementById('order-pagination');
                 const currentPag = document.getElementById('order-pagination');
                 if (currentPag) {
@@ -276,11 +285,11 @@ document.addEventListener('alpine:init', () => {
             this.tempPayment = 'all'; 
             this.tempOrder = 'all';
             this.tempSort = 'newest';
-            this.keyword = '';
-            this.startDate = '';
-            this.endDate = '';
-            if(document.getElementById('startDate')) document.getElementById('startDate').value = '';
-            if(document.getElementById('endDate')) document.getElementById('endDate').value = '';
+            //this.keyword = '';
+            //this.startDate = '';
+            //this.endDate = '';
+            //if(document.getElementById('startDate')) document.getElementById('startDate').value = '';
+            //if(document.getElementById('endDate')) document.getElementById('endDate').value = '';
             this.applyFilter();
         },
 
@@ -305,8 +314,8 @@ document.addEventListener('alpine:init', () => {
         },
 
         async viewInvoice(order) {
-            this.activeOrder = order; // Simpan data lengkap (utk tombol Share)
-            this.activeInvoiceId = order.id; // Simpan ID (utk download PDF)
+            this.previewOrderData = order;
+            this.activeInvoiceId = order.id;
         
             this.showInvoiceModal = true;
             this.invoiceHtml = '<div class="p-10 text-center"><i class="fas fa-circle-notch fa-spin text-3xl text-gray-300"></i><p class="mt-2 text-gray-400">Memuat Invoice...</p></div>';

@@ -18,13 +18,13 @@ if (!function_exists('is_active')) {
 ?>
 
 <div x-cloak x-show="slideOpen"
-    x-transition:enter="transition ease-in-out duration-300"
+    x-transition:enter="transition ease-out duration-300"
     x-transition:enter-start="opacity-0"
-    x-transition:enter-end="opacity-30"
-    x-transition:leave="transition ease-in-out duration-300"
-    x-transition:leave-start="opacity-30"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-300"
+    x-transition:leave-start="opacity-100"
     x-transition:leave-end="opacity-0"
-    class="lg:hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-sm"
+    class="lg:hidden fixed inset-0 z-40 bg-gray-900/40 backdrop-blur-sm"
     @click="slideOpen = false">
 </div>
 
@@ -38,12 +38,16 @@ if (!function_exists('is_active')) {
     class="fixed top-0 right-0 w-64 md:w-80 h-full bg-white shadow-lg z-50 flex flex-col justify-between">
 
     <div class="flex flex-col p-4 overflow-y-auto">
-        <div class="flex items-center justify-between mb-6">
-            <div class="flex items-center space-x-2">
-                <img src="<?= base_url('images/logo/logo.png') ?>" alt="Bali Coconut Art" class="w-10 h-10 object-contain">
-                <span class="font-primary font-extrabold text-gray-700 text-lg leading-tight">Bali Coconut<br>Art</span>
+    <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-2.5">
+                <img src="<?= base_url('images/logo/logo.png') ?>" alt="Bali Coconut Art" class="w-11 h-11 object-contain shrink-0">
+                
+                <span class="font-primary font-extrabold text-gray-800 text-[15px] md:text-lg leading-tight">
+                    Bali Coconut Art
+                </span>
             </div>
-            <button @click="slideOpen = false" class="p-2 hover:bg-gray-200 rounded-md transition-colors duration-300 ease-in-out">
+
+            <button @click="slideOpen = false" class="p-2 hover:bg-gray-200 rounded-md transition-colors duration-300 ease-in-out shrink-0 text-gray-500">
                 <i class="fas fa-times text-lg"></i>
             </button>
         </div>
