@@ -17,25 +17,23 @@ Manajemen Produk
              x-data="productManagement()"
              x-init="init()">
              
-            <div class="flex justify-between items-center pt-22 px-4 pb-4 md:pt-24 md:px-6 md:pb-6 lg:p-8">
-                <div>
-                    <h1 class="text-xl text-primary font-primary font-bold">Manajemen Produk</h1>
-                    <p class="text-gray-600">Kelola katalog dan harga produk.</p>
+             <div class="flex flex-row justify-between items-center pt-18 px-4 pb-4 md:pt-24 md:px-6 md:pb-6 lg:p-8 gap-3">
+                <div class="min-w-0 flex-1">
+                    <h1 class="text-xl md:text-2xl text-primary font-primary font-bold truncate">Manajemen Produk</h1>
+                    <p class="text-gray-600 text-[13px] md:text-base mt-0.5 md:mt-0 truncate">Kelola katalog dan harga produk.</p>
                 </div>
-                <div class="hidden md:block border border-gray-200 rounded-md px-3 py-2 bg-white text-sm shadow-sm">
+                <div class="shrink-0 hidden md:block border border-gray-200 rounded-md px-3 py-2 bg-white text-sm shadow-sm">
                     <?= date('l, d M Y'); ?>
                 </div>
             </div>
-
-            <hr class="border-gray-200 mx-4 md:mx-6 lg:mx-8">
 
             <div class="mt-4 md:mt-6 lg:mt-8 px-4 md:px-6 lg:px-8 pb-20 flex flex-col lg:flex-row gap-5">
                 
             <div class="flex flex-col space-y-2 w-full lg:flex-1 min-w-0">
     
     <div class="flex justify-between items-center">
-        <h1 class="font-bold text-lg text-gray-700 flex items-center">
-            <i class="fas fa-box text-lg text-primary mr-2"></i> 
+        <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
+            <i class="fas fa-box text-base md:text-lg text-primary mr-1.5 md:mr-2"></i> 
             <span x-text="showProductTrash ? 'Sampah Produk' : 'Daftar Produk'"></span>
         </h1>
         
@@ -53,14 +51,14 @@ Manajemen Produk
         </div>
     </div>
 
-    <div class="mt-4 mb-2 flex gap-3">
+    <div class="mt-1 mb-2 flex gap-3">
             <div class="relative flex-1 group">
                 <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
                 <input type="text" x-model="searchQuery" placeholder="Cari nama produk..." class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm outline-none transition-all">
             </div>
             <button @click="openFilter()" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-700 text-sm font-medium transition-colors shadow-sm whitespace-nowrap">
                 <i class="fas fa-sliders-h text-primary"></i>
-                <span>Filter & Urutkan</span>
+                <span>Filter<span class="hidden md:inline"> & Urutkan</span></span>                
                 <div x-show="filter.category !== '' || filter.sortBy !== 'newest'" class="w-2 h-2 bg-red-500 rounded-full ml-1"></div>
             </button>
         </div>
@@ -174,13 +172,14 @@ Manajemen Produk
                                             </div>
                                         </div>
 
-                                        <div class="flex items-end justify-between mt-2">
-                                            <span class="text-xs font-bold text-gray-600 mb-1" x-text="formatRupiah(p.price_regular)"></span>
+                                        <div class="flex items-end justify-between mt-2 gap-2">
                                             
-                                            <div class="flex items-center gap-1.5">
-                                                <button @click="openDetailProduct(p)" class="w-8 h-8 flex items-center justify-center bg-primary text-white rounded-lg shadow-sm active:bg-primary/80"><i class="fas fa-eye text-xs"></i></button>
-                                                <button @click="openEditProduct(p)" class="w-8 h-8 flex items-center justify-center bg-yellow-500 text-white rounded-lg shadow-sm active:bg-yellow-600"><i class="fas fa-pen text-xs"></i></button>
-                                                <button @click="askDeleteProduct(p)" class="w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-lg shadow-sm active:bg-red-600"><i class="fas fa-trash text-xs"></i></button>
+                                            <span class="text-[11px] font-extrabold text-gray-700 mb-0.5 tracking-tighter whitespace-nowrap shrink" x-text="formatRupiah(p.price_regular)"></span>
+                                            
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <button @click="openDetailProduct(p)" class="w-7 h-7 flex items-center justify-center bg-primary text-white rounded-md shadow-sm active:bg-primary/80"><i class="fas fa-eye text-[10px]"></i></button>
+                                                <button @click="openEditProduct(p)" class="w-7 h-7 flex items-center justify-center bg-yellow-500 text-white rounded-md shadow-sm active:bg-yellow-600"><i class="fas fa-pen text-[10px]"></i></button>
+                                                <button @click="askDeleteProduct(p)" class="w-7 h-7 flex items-center justify-center bg-red-500 text-white rounded-md shadow-sm active:bg-red-600"><i class="fas fa-trash text-[10px]"></i></button>
                                             </div>
                                         </div>
 
@@ -312,17 +311,17 @@ Manajemen Produk
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-end justify-between mt-1">
-                                                <span class="text-[9px] text-gray-400 font-medium mb-1">
+                                            <div class="flex items-end justify-between mt-1 gap-2">
+                                                <span class="text-[9px] text-gray-400 font-medium mb-1 truncate">
                                                     <i class="fas fa-clock mr-0.5"></i> <span x-text="p.deleted_at ? new Date(p.deleted_at).toLocaleString('id-ID', {day:'numeric', month:'short'}).replace(/\./g, ':') : '-'"></span>
                                                 </span>
 
-                                                <div class="flex items-center gap-1.5">
-                                                    <button @click="askRestoreProduct(p)" class="w-8 h-8 flex items-center justify-center bg-green-50 text-green-600 rounded-lg shadow-sm active:bg-green-100" title="Pulihkan">
-                                                        <i class="fas fa-undo text-xs"></i>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <button @click="askRestoreProduct(p)" class="w-7 h-7 flex items-center justify-center bg-green-50 text-green-600 rounded-md shadow-sm active:bg-green-100" title="Pulihkan">
+                                                        <i class="fas fa-undo text-[10px]"></i>
                                                     </button>
-                                                    <button @click="askForceDeleteProduct(p)" class="w-8 h-8 flex items-center justify-center bg-red-50 text-red-600 rounded-lg shadow-sm active:bg-red-100" title="Hapus Permanen">
-                                                        <i class="fas fa-trash-alt text-xs"></i>
+                                                    <button @click="askForceDeleteProduct(p)" class="w-7 h-7 flex items-center justify-center bg-red-50 text-red-600 rounded-md shadow-sm active:bg-red-100" title="Hapus Permanen">
+                                                        <i class="fas fa-trash-alt text-[10px]"></i>
                                                     </button>
                                                 </div>
                                             </div>
@@ -352,10 +351,10 @@ Manajemen Produk
 
     <div class="w-full lg:w-1/3 flex flex-col space-y-2 min-w-0">
         <div class="flex justify-between items-center h-[36px]">
-            <h1 class="font-bold text-lg text-gray-700 flex items-center">
-                <i class="fas fa-tags text-lg text-primary mr-2"></i> 
-                <span x-text="showCategoryTrash ? 'Sampah Kategori' : 'Daftar Kategori'"></span>
-            </h1>
+        <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
+            <i class="fas fa-tags text-base md:text-lg text-primary mr-1.5 md:mr-2"></i> 
+            <span x-text="showCategoryTrash ? 'Sampah Kategori' : 'Daftar Kategori'"></span>
+        </h1>
             <div class="flex items-center gap-2">
                 <button @click="toggleTrashCategories()" :class="showCategoryTrash ? 'bg-red-50 text-red-600' : 'text-primary hover:bg-gray-100'" class="w-9 h-9 flex items-center justify-center rounded-md transition-colors" title="Sampah Kategori">
                     <i class="fas fa-trash-alt"></i>
@@ -370,40 +369,40 @@ Manajemen Produk
             
             <div x-show="!showCategoryTrash">
                 <div class="overflow-x-auto w-full">
-                    <table class="w-full min-w-max text-sm font-sans">
-                        <thead class="bg-primary text-white sticky top-0 z-10">
+                <table class="w-full min-w-max font-sans">
+                        <thead class="bg-primary text-white sticky top-0 z-10 text-[10px] md:text-xs uppercase">
                             <tr>
-                                <th class="px-4 py-3 text-left font-bold tracking-wide">Nama Kategori</th>
-                                <th class="px-4 py-3 text-center w-20 font-bold tracking-wide">Aksi</th>
+                                <th class="px-3 py-2.5 md:py-3 text-left font-bold tracking-wide">Nama Kategori</th>
+                                <th class="px-3 py-2.5 md:py-3 text-center w-16 md:w-20 font-bold tracking-wide">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100">
+                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100 text-xs">
                             <template x-for="i in 3">
                                 <tr class="animate-pulse">
-                                    <td class="px-4 py-4"><div class="h-4 bg-gray-200 rounded w-3/4"></div></td>
-                                    <td class="px-4 py-4"><div class="h-8 bg-gray-200 rounded w-16 mx-auto"></div></td>
+                                    <td class="px-3 py-3"><div class="h-4 bg-gray-200 rounded w-3/4"></div></td>
+                                    <td class="px-3 py-3"><div class="h-7 w-14 bg-gray-200 rounded mx-auto"></div></td>
                                 </tr>
                             </template>
                         </tbody>
-                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white">
+                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white text-[11px] md:text-sm">
                             <template x-if="categories.length === 0">
                                 <tr>
-                                    <td colspan="2" class="text-center py-10">
+                                    <td colspan="2" class="text-center py-8">
                                         <div class="flex flex-col items-center justify-center">
-                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-28 md:w-32 h-auto mb-3 opacity-90 hover:scale-105 transition-transform duration-300">
-                                            <h4 class="text-gray-700 font-bold text-base mb-1">Kategori Kosong!</h4>
-                                            <p class="text-gray-500 font-medium text-xs text-center">Belum ada kategori yang ditambahkan.</p>
+                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-20 md:w-28 h-auto mb-2 opacity-90 hover:scale-105 transition-transform duration-300">
+                                            <h4 class="text-gray-700 font-bold text-xs md:text-sm mb-1">Kategori Kosong!</h4>
+                                            <p class="text-gray-500 font-medium text-[10px] md:text-xs text-center">Belum ada kategori yang ditambahkan.</p>
                                         </div>
                                     </td>
                                 </tr>
                             </template>
                             <template x-for="c in categories" :key="c.id">
                                 <tr class="hover:bg-gray-50 transition duration-150">
-                                    <td class="px-4 py-3 font-semibold text-gray-700" x-text="c.category_name"></td>
-                                    <td class="px-4 py-3 text-center">
-                                        <div class="flex justify-center gap-2">
-                                            <button @click="openEditCategory(c)" class="w-9 h-9 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen"></i></button>
-                                            <button @click="askDeleteCategory(c)" class="w-9 h-9 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-trash"></i></button>
+                                    <td class="px-3 py-2.5 md:py-3 font-semibold text-gray-700" x-text="c.category_name"></td>
+                                    <td class="px-3 py-2.5 md:py-3 text-center">
+                                        <div class="flex justify-center gap-1.5 md:gap-2">
+                                            <button @click="openEditCategory(c)" class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen text-[10px] md:text-xs"></i></button>
+                                            <button @click="askDeleteCategory(c)" class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-trash text-[10px] md:text-xs"></i></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -437,25 +436,25 @@ Manajemen Produk
                 </div>
 
                 <div class="overflow-x-auto w-full">
-                    <table class="w-full min-w-max text-sm font-sans">
-                        <thead class="bg-gray-50 text-gray-700">
+                <table class="w-full min-w-max font-sans">
+                        <thead class="bg-gray-50 text-gray-700 text-[10px] md:text-xs uppercase">
                             <tr>
-                                <th class="px-3 py-3 w-10 border-b border-gray-200"></th>
-                                <th class="px-3 py-3 text-left font-bold border-b border-gray-200">Kategori</th>
-                                <th class="px-3 py-3 text-center font-bold border-b border-gray-200">Dihapus</th>
-                                <th class="px-3 py-3 text-center font-bold border-b border-gray-200">Aksi</th>
+                                <th class="px-2 py-2.5 w-8 border-b border-gray-200"></th>
+                                <th class="px-2 py-2.5 text-left font-bold border-b border-gray-200">Kategori</th>
+                                <th class="px-2 py-2.5 text-center font-bold border-b border-gray-200">Dihapus</th>
+                                <th class="px-2 py-2.5 text-center font-bold border-b border-gray-200 w-16 md:w-20">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100">
-                            <tr><td colspan="4" class="text-center py-6 text-gray-400 text-xs">Memuat data sampah...</td></tr>
+                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100 text-[10px] md:text-xs">
+                            <tr><td colspan="4" class="text-center py-6 text-gray-400">Memuat data sampah...</td></tr>
                         </tbody>
-                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white">
+                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white text-[11px] md:text-sm">
                             <template x-if="categories.length === 0">
                                 <tr>
-                                    <td colspan="4" class="text-center py-10">
+                                    <td colspan="4" class="text-center py-8">
                                         <div class="flex flex-col items-center justify-center">
-                                            <i class="fas fa-trash-restore text-3xl text-gray-300 mb-2"></i>
-                                            <p class="text-gray-500 font-medium text-xs">Sampah kategori kosong.</p>
+                                            <i class="fas fa-trash-restore text-2xl md:text-3xl text-gray-300 mb-2"></i>
+                                            <p class="text-gray-500 font-medium text-[10px] md:text-xs">Sampah kategori kosong.</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -463,19 +462,19 @@ Manajemen Produk
 
                             <template x-for="c in categories" :key="c.id">
                                 <tr class="hover:bg-gray-50 transition duration-150 group">
-                                    <td class="px-3 py-3 text-center">
-                                        <input type="checkbox" :value="c.id" x-model="selectedCategoryIds" class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer">
+                                    <td class="px-2 py-2.5 text-center">
+                                        <input type="checkbox" :value="c.id" x-model="selectedCategoryIds" class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-3.5 w-3.5 md:h-4 md:w-4 cursor-pointer">
                                     </td>
-                                    <td class="px-3 py-3 font-semibold text-gray-800" x-text="c.category_name"></td>
+                                    <td class="px-2 py-2.5 font-semibold text-gray-800" x-text="c.category_name"></td>
                                     
-                                    <td class="px-3 py-3 text-center text-gray-500 text-[11px]">
+                                    <td class="px-2 py-2.5 text-center text-gray-500 text-[9px] md:text-[11px]">
                                         <span x-text="c.deleted_at ? new Date(c.deleted_at).toLocaleString('id-ID', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}).replace(/\./g, ':') : '-'"></span>
                                     </td>
                                     
-                                    <td class="px-3 py-3 text-center">
-                                        <div class="flex justify-center gap-2">
-                                            <button @click="askRestoreCategory(c)" class="text-green-600 hover:text-green-800 transition-colors text-base" title="Pulihkan"><i class="fas fa-undo"></i></button>
-                                            <button @click="askForceDeleteCategory(c)" class="text-red-500 hover:text-red-700 transition-colors text-base" title="Hapus Permanen"><i class="fas fa-trash-alt"></i></button>
+                                    <td class="px-2 py-2.5 text-center">
+                                        <div class="flex justify-center gap-1.5 md:gap-2">
+                                            <button @click="askRestoreCategory(c)" class="w-6 h-6 md:w-7 md:h-7 flex items-center justify-center bg-green-50 text-green-600 hover:bg-green-100 rounded shadow-sm transition-colors" title="Pulihkan"><i class="fas fa-undo text-[10px] md:text-xs"></i></button>
+                                            <button @click="askForceDeleteCategory(c)" class="w-6 h-6 md:w-7 md:h-7 flex items-center justify-center bg-red-50 text-red-500 hover:bg-red-100 rounded shadow-sm transition-colors" title="Hapus Permanen"><i class="fas fa-trash-alt text-[10px] md:text-xs"></i></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -509,7 +508,7 @@ Manajemen Produk
 
                             <div class="flex items-center justify-between bg-primary px-5 py-3 text-white">
                                 <h3 class="text-sm font-bold tracking-wide" x-text="isEditMode ? 'Edit Produk' : 'Tambah Produk'"></h3>
-                                <button @click="openProductModal = false" class="text-white/70 hover:text-white transition-colors w-6 h-6 flex items-center justify-center rounded-full hover:bg-white/10">
+                                <button @click="openProductModal = false" class="text-white/70 hover:text-white transition-colors">
                                     <i class="fas fa-times"></i>
                                 </button>
                             </div>
@@ -848,11 +847,11 @@ Manajemen Produk
                          x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                          class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full max-w-md"> 
                         
-                        <div class="flex items-center justify-between bg-primary px-5 py-4">
+                         <div class="flex items-center justify-between bg-primary px-5 py-4">
                             <h3 class="text-base font-bold text-white flex items-center gap-2 tracking-wide">
                                 <i class="fas fa-box text-white/80"></i> Detail Produk
                             </h3>
-                            <button @click="openDetailModal = false" class="text-white/70 hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10">
+                            <button @click="openDetailModal = false" class="text-white/70 hover:text-white transition-colors">
                                 <i class="fas fa-times text-lg"></i>
                             </button>
                         </div>

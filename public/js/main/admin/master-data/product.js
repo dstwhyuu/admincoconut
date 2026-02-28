@@ -184,8 +184,7 @@ document.addEventListener('alpine:init', () => {
                 price_event: '', 
                 category_id: '', 
                 deskripsi: '', 
-                photo: null, 
-                client_prices: [] 
+                photo: null
             };
             this.openProductModal = true;
         },
@@ -193,7 +192,6 @@ document.addEventListener('alpine:init', () => {
         openEditProduct(p) {
             this.isEditMode = true;
             this.viewProduct = p;
-            let existingClientPrices = p.client_prices ? p.client_prices.map(cp => ({ client_id: cp.client_id, price: cp.price })) : [];
             
             this.formProduct = {
                 id: p.id_product,
@@ -203,13 +201,16 @@ document.addEventListener('alpine:init', () => {
                 price_event: p.price_event,
                 category_id: p.category_id,
                 deskripsi: p.deskripsi,
-                photo: null,
-                client_prices: existingClientPrices
+                photo: null
             };
             this.openProductModal = true;
         },
         async saveProduct() {
             if (this.isSaving) return;
+            if (!this.formProduct.category_id) {
+                this.showToast('Kategori produk wajib dipilih!', 'error');
+                return;
+            }
             this.isSaving = true;
 
             const fd = new FormData();
@@ -222,7 +223,6 @@ document.addEventListener('alpine:init', () => {
             
             fd.append('category_id', this.formProduct.category_id);
             fd.append('deskripsi', this.formProduct.deskripsi || '');
-            fd.append('client_prices', JSON.stringify(this.formProduct.client_prices));
             
             if(this.formProduct.photo) fd.append('photo', this.formProduct.photo);
 
@@ -259,15 +259,23 @@ document.addEventListener('alpine:init', () => {
             const fd = new FormData();
             fd.append('category_name', this.newCategoryName);
             let url = this.editingCategoryId ? `/admin/product/updateCategory/${this.editingCategoryId}` : '/admin/product/addCategory';
+            
             try {
                 const res = await fetch(url, { method: 'POST', body: fd });
-                if (res.ok) {
-                    this.openAddCategoryModal = false;
-                    this.showToast('Kategori berhasil disimpan', 'success');
-                    await this.fetchCategories();
-                    if(!this.editingCategoryId) await this.fetchProducts();
-                } else { this.showToast("Gagal", 'error'); }
-            } catch (e) { this.showToast("Error", 'error');
+                
+                const data = await res.json(); 
+
+                if (!res.ok) {
+                    throw new Error(data.message || 'Gagal menyimpan kategori');
+                }
+
+                this.openAddCategoryModal = false;
+                this.showToast(data.message || 'Kategori berhasil disimpan', 'success');
+                await this.fetchCategories();
+                if(!this.editingCategoryId) await this.fetchProducts();
+
+            } catch (e) { 
+                this.showToast(e.message || "Terjadi kesalahan sistem", 'error');
             } finally {
                 this.isSaving = false;
             }
@@ -377,8 +385,6 @@ document.addEventListener('alpine:init', () => {
             }, 50);
         },
         formatRupiah(val) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val); },
-        addClientPriceRow() { this.formProduct.client_prices.push({ client_id: '', price: '' }); },
-        removeClientPriceRow(index) { this.formProduct.client_prices.splice(index, 1); },
 
         // Pagination & Filter Getters
         get filteredProducts() {

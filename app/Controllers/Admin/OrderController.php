@@ -107,50 +107,11 @@ class OrderController extends BaseController
         // 8. PAGINATION
         $dataOrders = $this->orderModel->paginate(10);
         $pager = $this->orderModel->pager;
-
-       // 9. STATISTIK (SOLUSI FINAL: QUERY BUILDER MANUAL)        
-        // A. Hitung TOTAL ORDER (Sesuai Filter Tanggal)
-        $totalOrder = $db->table('orders')
-                         ->where('tgl_order >=', $startDate)
-                         ->where('tgl_order <=', $endDate)
-                         ->countAllResults();
-
-        // B. Hitung EVENT (Sesuai Filter Tanggal)
-        $eventCount = $db->table('orders')
-                         ->where('tgl_order >=', $startDate)
-                         ->where('tgl_order <=', $endDate)
-                         ->where('order_type', 'event')
-                         ->countAllResults();
-
-        // C. Hitung REGULER (Sesuai Filter Tanggal)
-        $supplyCount = $db->table('orders')
-                          ->where('tgl_order >=', $startDate)
-                          ->where('tgl_order <=', $endDate)
-                          ->where('order_type !=', 'event')
-                          ->countAllResults();
-
-        // D. Hitung PENDING PAYMENT (Hutang Global - Tetap sama)
-        $queryHutang = $db->query("
-            SELECT SUM(total_tagihan - jumlah_uang_muka) as sisa 
-            FROM orders 
-            WHERE status_bayar != 'lunas' 
-            AND status_order != 'batal'
-        ");
-        $rowHutang = $queryHutang->getRow();
-        $unpaidTotal = $rowHutang->sisa ?? 0;
-
-        $stats = [
-            'total_order'  => $totalOrder,
-            'event_count'  => $eventCount,
-            'supply_count' => $supplyCount,
-            'unpaid_total' => $unpaidTotal
-        ];
         
         $data = [
             'title' => 'Manajemen Order',
             'orders' => $dataOrders,
             'pager' => $pager,
-            'stats' => $stats,
             'activeKeyword' => $keyword,
             'activeFilter' => $filter,
             'activePayment' => $payment ?? 'all',
@@ -184,60 +145,71 @@ class OrderController extends BaseController
         return view('app/admin/order_form', $data);
     }
 
-    // --- PROSES SIMPAN ---
-    public function create()
-    {
-        $json = $this->request->getJSON();
-        if (!$json) return $this->response->setJSON(['status' => 'error', 'message' => 'Data tidak valid']);
+   // --- PROSES SIMPAN ---
+   public function create()
+   {
+       $json = $this->request->getJSON();
+       if (!$json) return $this->response->setJSON(['status' => 'error', 'message' => 'Data tidak valid']);
 
-        $grandTotal = 0;
-        foreach ($json->items as $item) $grandTotal += ($item->qty * $item->price);
-        
-        $dp = $json->down_payment ?? 0;
-        $statusBayar = ($dp >= $grandTotal && $grandTotal > 0) ? 'lunas' : (($dp > 0) ? 'dp' : 'belum_bayar');
+       // PERBAIKAN BUG 3: Mencegah kuantitas minus & harga minus
+       $grandTotal = 0;
+       foreach ($json->items as $item) {
+           $grandTotal += (max(1, (int)$item->qty) * max(0, (float)$item->price));
+       }
+       
+       // PERBAIKAN BUG 3: Mencegah DP minus dan melebihi Total Tagihan
+       $dp = isset($json->down_payment) ? (float)$json->down_payment : 0;
+       $dp = max(0, min($dp, $grandTotal));
 
-        $db = \Config\Database::connect();
-        $db->transStart();
+       // Menentukan status pembayaran secara otomatis
+       $statusBayar = 'belum_bayar';
+       if ($dp >= $grandTotal && $grandTotal > 0) {
+           $statusBayar = 'lunas';
+       } elseif ($dp > 0) {
+           $statusBayar = 'dp';
+       }
 
-        try {
-           $orderData = [
-            'no_order'          => $this->orderModel->generateOrderNumber(),
-            'client_id'         => $json->client_id,
-            'order_type'        => $json->type,
-            'tgl_order'         => $json->date,
-            'catatan'           => $json->notes,
-            'alamat_pengiriman' => $json->delivery_address ?? null,
-            'total_tagihan'     => $grandTotal,
-            'jumlah_uang_muka'  => $dp,
-            'status_bayar'      => $statusBayar,
-            'status_order'      => 'pending'
-        ];
-            
-            $this->orderModel->insert($orderData);
-            $orderId = $this->orderModel->getInsertID();
+       $db = \Config\Database::connect();
+       $db->transStart();
 
-            foreach ($json->items as $item) {
-                if ($item->product_id && $item->qty > 0) {
-                    $this->orderItemModel->insert([
-                        'order_id'      => $orderId,
-                        'product_id'    => $item->product_id,
-                        'qty'           => $item->qty,
-                        'harga_satuan'  => $item->price,
-                        'subtotal'      => $item->qty * $item->price
-                    ]);
-                }
-            }
+       try {
+          $orderData = [
+           'no_order'          => $this->orderModel->generateOrderNumber(),
+           'client_id'         => $json->client_id,
+           'order_type'        => $json->type,
+           'tgl_order'         => $json->date,
+           'catatan'           => $json->notes,
+           'alamat_pengiriman' => $json->delivery_address ?? null,
+           'total_tagihan'     => $grandTotal,
+           'jumlah_uang_muka'  => $dp, // Menggunakan DP yang sudah difilter
+           'status_bayar'      => $statusBayar,
+           'status_order'      => 'pending'
+       ];
+           
+           $this->orderModel->insert($orderData);
+           $orderId = $this->orderModel->getInsertID();
 
-            $db->transComplete();
-            return $db->transStatus() === false 
-                ? $this->response->setJSON(['status' => 'error', 'message' => 'Gagal menyimpan database']) 
-                : $this->response->setJSON(['status' => 'success', 'message' => 'Order berhasil dibuat!']);
+           foreach ($json->items as $item) {
+               if ($item->product_id && $item->qty > 0) {
+                   $this->orderItemModel->insert([
+                       'order_id'      => $orderId,
+                       'product_id'    => $item->product_id,
+                       'qty'           => max(1, (int)$item->qty),
+                       'harga_satuan'  => max(0, (float)$item->price),
+                       'subtotal'      => max(1, (int)$item->qty) * max(0, (float)$item->price)
+                   ]);
+               }
+           }
 
-        } catch (\Exception $e) {
-            return $this->response->setJSON(['status' => 'error', 'message' => $e->getMessage()]);
-        }
-    }
+           $db->transComplete();
+           return $db->transStatus() === false 
+               ? $this->response->setJSON(['status' => 'error', 'message' => 'Gagal menyimpan database']) 
+               : $this->response->setJSON(['status' => 'success', 'message' => 'Order berhasil dibuat!']);
 
+       } catch (\Exception $e) {
+           return $this->response->setJSON(['status' => 'error', 'message' => $e->getMessage()]);
+       }
+   }
     // --- FUNGSI PREVIEW / INVOICE (WEB VIEW Biasa) ---
     public function invoice($id) 
     {
@@ -343,10 +315,9 @@ class OrderController extends BaseController
         }
 
         try {
-            // 1. Hapus item order terlebih dahulu (jika tidak ada cascade di database)
-            $this->orderItemModel->where('order_id', $id)->delete();
+            $db = \Config\Database::connect();
+            $db->table('order_items')->where('order_id', $id)->delete();
             
-            // 2. Hapus data order utama
             $this->orderModel->delete($id);
 
             return $this->response->setJSON(['success' => true, 'message' => 'Data order berhasil dihapus permanently.']);
@@ -372,8 +343,8 @@ class OrderController extends BaseController
             ];
         }
 
-        $clients = $this->clientModel->where('deleted_at', null)->orderBy('business_name', 'ASC')->findAll();
-        $products = $this->productModel->where('deleted_at', null)->findAll();
+        $clients = $this->clientModel->withDeleted()->orderBy('business_name', 'ASC')->findAll();
+        $products = $this->productModel->withDeleted()->findAll();
         
         $data = [
             'title'      => 'Edit Order #' . $order['no_order'],
@@ -398,7 +369,19 @@ class OrderController extends BaseController
 
         try {
             $grandTotal = 0;
-            foreach ($json->items as $item) $grandTotal += ($item->qty * $item->price);
+            foreach ($json->items as $item) {
+                $grandTotal += (max(1, (int)$item->qty) * max(0, (float)$item->price));
+            }
+
+            $dp = isset($json->down_payment) ? (float)$json->down_payment : 0;
+            $dp = max(0, min($dp, $grandTotal));
+
+            $statusBayar = 'belum_bayar';
+            if ($dp >= $grandTotal && $grandTotal > 0) {
+                $statusBayar = 'lunas';
+            } elseif ($dp > 0) {
+                $statusBayar = 'dp';
+            }
 
             $this->orderModel->update($id, [
                 'client_id'         => $json->client_id,
@@ -409,19 +392,20 @@ class OrderController extends BaseController
                 'catatan'           => $json->notes,
                 'alamat_pengiriman' => $json->delivery_address ?? null,
                 'total_tagihan'     => $grandTotal,
-                'jumlah_uang_muka'  => $json->down_payment,
+                'jumlah_uang_muka'  => $dp, 
+                'status_bayar'      => $statusBayar 
             ]);
 
-            $this->orderItemModel->where('order_id', $id)->delete();
+            $db->table('order_items')->where('order_id', $id)->delete();
 
             foreach ($json->items as $item) {
                 if ($item->product_id && $item->qty > 0) {
                     $this->orderItemModel->insert([
                         'order_id'      => $id,
                         'product_id'    => $item->product_id,
-                        'qty'           => $item->qty,
-                        'harga_satuan'  => $item->price, // Update harga manual
-                        'subtotal'      => $item->qty * $item->price
+                        'qty'           => max(1, (int)$item->qty),
+                        'harga_satuan'  => max(0, (float)$item->price),
+                        'subtotal'      => max(1, (int)$item->qty) * max(0, (float)$item->price)
                     ]);
                 }
             }
@@ -450,8 +434,14 @@ class OrderController extends BaseController
             $data['status_order'] = $status;
         } elseif ($type == 'payment') {
             $data['status_bayar'] = $status;
+            
+            $order = $this->orderModel->find($id);
+            if ($status == 'lunas') {
+                $data['jumlah_uang_muka'] = $order['total_tagihan']; 
+            } elseif ($status == 'belum_bayar') {
+                $data['jumlah_uang_muka'] = 0; 
+            }
         }
-
         if (!empty($data)) {
             $this->orderModel->update($id, $data);
             return $this->response->setJSON(['success' => true, 'message' => 'Status berhasil diperbarui']);

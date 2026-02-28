@@ -32,7 +32,7 @@ class DashboardController extends BaseController
             $q3 = $db->query("SELECT COUNT(id) as total FROM orders WHERE status_order NOT IN ('selesai', 'batal')")->getRow();
             $activeOrders = ($q3 && $q3->total) ? (int)$q3->total : 0;
 
-            $q4 = $db->query("SELECT SUM(total_tagihan - jumlah_uang_muka) as total FROM orders WHERE status_bayar != 'lunas' AND status_order != 'batal'")->getRow();
+            $q4 = $db->query("SELECT SUM(total_tagihan - COALESCE(jumlah_uang_muka, 0)) as total FROM orders WHERE status_bayar != 'lunas' AND status_order != 'batal'")->getRow();            
             $totalPiutang = ($q4 && $q4->total) ? (float)$q4->total : 0;
 
             // ==========================================
@@ -98,7 +98,7 @@ class DashboardController extends BaseController
             // ==========================================
             $recentTransactions = $db->query("SELECT 
                                                 o.tgl_order as transaction_date, 
-                                                c.business_name as customer_name, 
+                                                COALESCE(NULLIF(c.business_name, ''), c.name) as customer_name, 
                                                 o.status_order, 
                                                 o.status_bayar, 
                                                 o.total_tagihan as total 

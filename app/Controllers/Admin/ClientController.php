@@ -102,7 +102,13 @@ class ClientController extends BaseController
     public function saveType()
     {
         $id = $this->request->getPost('id');
-        $data = ['type_name' => $this->request->getPost('type_name')];
+        $typeName = $this->request->getPost('type_name');
+
+        if (empty(trim($typeName))) {
+            return $this->response->setStatusCode(400)->setJSON(['message' => 'Nama tipe tidak boleh kosong!']);
+        }
+
+        $data = ['type_name' => $typeName];
 
         if ($id) {
             $this->typeModel->update($id, $data);
@@ -114,7 +120,6 @@ class ClientController extends BaseController
 
         return $this->response->setJSON(['message' => $msg]);
     }
-
     public function deleteType($id)
     {
         // 1. CEK DULU

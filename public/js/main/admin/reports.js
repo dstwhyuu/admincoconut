@@ -2,7 +2,7 @@ document.addEventListener("alpine:init", () => {
     Alpine.data("reports", () => {
         // --- 1. VARIABEL GLOBALS ---
         let dailyChartInstance = null;
-        let categoryChartInstance = null;
+        let clientTypeChartInstance = null;        
         let profitTypeChartInstance = null;
         let profitTrendChartInstance = null;
 
@@ -16,7 +16,7 @@ document.addEventListener("alpine:init", () => {
             endDate: new Date().toLocaleDateString('en-CA'),
             
             hiddenDatasets: [], 
-            hiddenCategories: [],
+            hiddenClientTypes: [],
             tabIndex: 0,
 
             // --- PERBAIKAN DISINI ---
@@ -24,7 +24,7 @@ document.addEventListener("alpine:init", () => {
             // Agar tidak error "undefined" saat render awal
             data: {
                 summary: { omset: 0, cash_in: 0, piutang: 0, total_trx: 0, profit: 0 },
-                charts: { daily: [], categories: [], profit_by_category: [], profit_trend_type: [] },
+                charts: { daily: [], client_types: [], profit_by_category: [], profit_trend_type: [] },
                 
                 // Tables disesuaikan dengan Controller baru
                 tables: { 
@@ -68,9 +68,9 @@ document.addEventListener("alpine:init", () => {
                         setTimeout(() => {
                             window.requestAnimationFrame(() => {
                                 this.renderDailyChart();
-                                this.renderCategoryChart();
+                                this.renderClientTypeChart();                            
                             });
-                        }, 50); 
+                        }, 50);
                     }
                     if (val === 'profit') {
                         setTimeout(() => {
@@ -99,8 +99,8 @@ document.addEventListener("alpine:init", () => {
                     if (this.activeTab === 'summary') {
                         setTimeout(() => {
                             this.renderDailyChart();
-                            this.renderCategoryChart();
-                        }, 100);
+                            this.renderClientTypeChart();                        
+                        }, 50);
                     } else if (this.activeTab === 'profit') {
                         setTimeout(() => {
                             this.renderProfitTrendChart();
@@ -207,7 +207,7 @@ document.addEventListener("alpine:init", () => {
                     options: {
                         responsive: true,
                         maintainAspectRatio: false, 
-                        animation: { duration: 1500, easing: 'easeOutQuart' },
+                        events: window.innerWidth <= 768 ? ['click', 'touchstart'] : ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],                        animation: { duration: 1500, easing: 'easeOutQuart' },
                         interaction: { mode: 'index', intersect: false },
                         layout: { padding: 0 },
                         plugins: { 
@@ -248,55 +248,50 @@ document.addEventListener("alpine:init", () => {
                 });
             },
 
-            toggleCategory(index) {
-                const chart = categoryChartInstance;
+            toggleClientType(index) {
+                // NAMA INSTANCE SUDAH BERSIH
+                const chart = clientTypeChartInstance; 
                 if (chart) {
                     chart.toggleDataVisibility(index); 
                     chart.update();
-                    if (this.hiddenCategories.includes(index)) {
-                        this.hiddenCategories = this.hiddenCategories.filter(i => i !== index);
+                    if (this.hiddenClientTypes.includes(index)) {
+                        this.hiddenClientTypes = this.hiddenClientTypes.filter(i => i !== index);
                     } else {
-                        this.hiddenCategories.push(index);
+                        this.hiddenClientTypes.push(index);
                     }
                 }
             },
 
-            renderCategoryChart() {
-                const ctx = document.getElementById('categoryChart');
+            // NAMA FUNGSI SUDAH BERSIH
+            renderClientTypeChart() { 
+                const ctx = document.getElementById('clientTypeChart'); 
                 if (!ctx) return;
 
-                if (categoryChartInstance) {
-                    categoryChartInstance.destroy();
-                }
+                if (clientTypeChartInstance) clientTypeChartInstance.destroy();
 
-                if (!this.data.charts.categories || this.data.charts.categories.length === 0) return;
+                if (!this.data.charts.client_types || this.data.charts.client_types.length === 0) return;
 
-                const labels = this.data.charts.categories.map(c => c.category_name || 'Tanpa Kategori');
-                const values = this.data.charts.categories.map(c => c.total_sales);
-                const bgColors = this.data.charts.categories.map((_, i) => this.getChartColor(i));
-                this.hiddenCategories = [];
+                const labels = this.data.charts.client_types.map(c => c.type_name || 'Tanpa Tipe');
+                // PAKSA JADI ANGKA
+                const values = this.data.charts.client_types.map(c => Number(c.total_omset) || 0);
+                const bgColors = this.data.charts.client_types.map((_, i) => this.getChartColor(i));
+                this.hiddenClientTypes = [];
 
-                categoryChartInstance = new Chart(ctx.getContext('2d'), {
+                clientTypeChartInstance = new Chart(ctx.getContext('2d'), {
                     type: 'doughnut',
                     data: {
                         labels: labels,
-                        datasets: [{
-                            data: values,
-                            backgroundColor: bgColors,
-                            borderWidth: 0,
-                            hoverOffset: 8
-                        }]
+                        datasets: [{ data: values, backgroundColor: bgColors, borderWidth: 0, hoverOffset: 8 }]
                     },
                     options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
+                        responsive: true, maintainAspectRatio: false,
                         animation: { duration: 1500, animateScale: true, animateRotate: true },
                         layout: { padding: { top: 10, bottom: 10, left: 0, right: 0 } },
                         plugins: {
                             legend: { display: false },
                             tooltip: { callbacks: { label: (context) => ' ' + this.formatRupiah(context.raw) } }
                         },
-                        cutout: '65%',
+                        cutout: '50%',
                     }
                 });
             },
@@ -333,7 +328,7 @@ document.addEventListener("alpine:init", () => {
 
                     const foundRegular = rawData.find(item => 
                         item.date === dateKey && 
-                        (item.order_type === 'supply' || item.order_type === '')
+                        (item.order_type === 'reguler' || item.order_type === 'regular' || item.order_type === '')
                     );
                     regularData.push(foundRegular ? Number(foundRegular.total_profit) : 0);
                 }
@@ -392,6 +387,30 @@ document.addEventListener("alpine:init", () => {
                         }
                     }
                 });
+            }
+        }
+    });
+});
+
+// --- JURUS HILANGKAN TOOLTIP & TITIK CHART SAAT KLIK DILUAR ---
+document.addEventListener('click', (e) => {
+    // Cari semua kanvas grafik di halaman ini
+    document.querySelectorAll('canvas').forEach(canvas => {
+        // Jika ketukan jari terjadi DI LUAR kotak grafik
+        if (!canvas.contains(e.target)) {
+            const chart = Chart.getChart(canvas);
+            
+            if (chart) {
+                // 1. Matikan/hilangkan efek bulatan pada garis (Active Elements)
+                chart.setActiveElements([]);
+                
+                // 2. Matikan/hilangkan kotak detail angka (Tooltip)
+                if (chart.tooltip) {
+                    chart.tooltip.setActiveElements([], {x: 0, y: 0});
+                }
+                
+                // 3. Render ulang untuk membersihkan sisa visualnya
+                chart.update();
             }
         }
     });

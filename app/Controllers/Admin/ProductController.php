@@ -109,6 +109,18 @@ class ProductController extends BaseController
         $product = $this->productModel->find($id);
         if (!$product) return $this->response->setStatusCode(404)->setJSON(['message' => 'Produk tidak ditemukan']);
 
+        if (!$this->validate([
+            'nama_product'        => 'required',
+            'harga_beli_supplier' => 'required|numeric',
+            'price_regular'       => 'required|numeric',
+            'price_event'         => 'required|numeric',
+            'category_id'         => 'required', 
+        ])) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'message' => 'Pastikan semua data wajib (termasuk harga) diisi dengan benar.',
+            ]);
+        }
+
         $imgName = $product['image'];
         $photo = $this->request->getFile('photo');
         if ($photo && $photo->isValid() && !$photo->hasMoved()) {
@@ -141,9 +153,15 @@ class ProductController extends BaseController
 
     public function addCategory()
     {
-        $this->categoryModel->save(['category_name' => $this->request->getPost('category_name')]);
+        $categoryName = $this->request->getPost('category_name');
+        
+        if (empty(trim($categoryName))) {
+            return $this->response->setStatusCode(400)->setJSON(['message' => 'Nama kategori tidak boleh kosong']);
+        }
+
+        $this->categoryModel->save(['category_name' => $categoryName]);
         return $this->response->setJSON(['message' => 'Kategori ditambahkan']);
-    }   
+    }
 
     public function updateCategory($id)
     {

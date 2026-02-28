@@ -6,7 +6,7 @@ Masuk
 
 <?= $this->section('content') ?>
 <main
-    class="flex flex-col space-y-3 items-center justify-center min-h-screen font-secondary bg-gradient-to-br from-gray-50 to-gray-100 px-4">
+    class="flex flex-col space-y-3 items-center justify-center min-h-screen font-secondary bg-gradient-to-br from-gray-50 to-gray-100 px-4 -mt-12 md:mt-0">
     <a href="<?= base_url('/') ?>" class="flex items-center justify-center space-x-2">
         <img src="<?= base_url('images/logo/logo.png') ?>" alt="logo tapkasir" class="w-15 md:w-15">
         <h1 class="text-lg md:text-xl font-bold text-gray-800 font-primary">Bali Coconut Art</h1>

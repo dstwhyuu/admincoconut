@@ -51,7 +51,7 @@ class ReportController extends BaseController
 
         // B. Uang Masuk (Cash In)
         $queryCash = $db->table('orders')
-            ->select("SUM(CASE WHEN status_bayar = 'lunas' THEN total_tagihan WHEN status_bayar = 'dp' THEN jumlah_uang_muka ELSE 0 END) as total_masuk")
+            ->select("SUM(CASE WHEN status_bayar = 'lunas' THEN total_tagihan WHEN status_bayar = 'dp' THEN COALESCE(jumlah_uang_muka, 0) ELSE 0 END) as total_masuk")
             ->where('DATE(tgl_order) >=', $startDate)
             ->where('DATE(tgl_order) <=', $endDate)
             ->where('status_order !=', 'batal')
@@ -60,7 +60,7 @@ class ReportController extends BaseController
 
         // C. Piutang
         $queryPiutang = $db->table('orders')
-            ->select('SUM(total_tagihan - jumlah_uang_muka) as sisa_tagihan') 
+            ->select('SUM(total_tagihan - COALESCE(jumlah_uang_muka, 0)) as sisa_tagihan') 
             ->where('DATE(tgl_order) >=', $startDate)
             ->where('DATE(tgl_order) <=', $endDate)
             ->where('status_order !=', 'batal')
@@ -120,17 +120,16 @@ class ReportController extends BaseController
         $productPerformance = [];
         
         if ($db->tableExists('order_items')) {
-            // 1. Kontribusi Kategori (Pie Chart)
-            $categoryData = $db->table('order_items')
-                ->select('categories.category_name, SUM(order_items.subtotal) as total_sales')
-                ->join('products', 'products.id_product = order_items.product_id')
-                ->join('categories', 'categories.id = products.category_id', 'left') 
-                ->join('orders', 'orders.id = order_items.order_id')
+            // 1. Kontribusi Tipe Pelanggan (Pie Chart)
+            $clientTypeStats = $db->table('orders')
+                ->select('client_types.type_name, SUM(orders.total_tagihan) as total_omset')
+                ->join('clients', 'clients.id_client = orders.client_id', 'left')
+                ->join('client_types', 'client_types.id = clients.client_type_id', 'left')
                 ->where('orders.status_order !=', 'batal')
                 ->where('DATE(orders.tgl_order) >=', $startDate)
                 ->where('DATE(orders.tgl_order) <=', $endDate)
-                ->groupBy('categories.category_name')
-                ->orderBy('total_sales', 'DESC')
+                ->groupBy('clients.client_type_id')
+                ->orderBy('total_omset', 'DESC')
                 ->get()->getResultArray();
 
             // 2. Analisa Profit per Kategori
@@ -185,7 +184,7 @@ class ReportController extends BaseController
         // A. Top 10 Pelanggan (Spending)
         $this->orderModel->resetQuery();
         $topCustomers = $this->orderModel
-            ->select('clients.business_name as customer_name, clients.name as pic_name, COUNT(orders.id) as total_trx, SUM(orders.total_tagihan) as total_spent, MAX(orders.tgl_order) as last_order')
+            ->select("COALESCE(NULLIF(clients.business_name, ''), clients.name) as customer_name, clients.name as pic_name, COUNT(orders.id) as total_trx, SUM(orders.total_tagihan) as total_spent, MAX(orders.tgl_order) as last_order")            
             ->join('clients', 'clients.id_client = orders.client_id')
             ->where('DATE(orders.tgl_order) >=', $startDate)
             ->where('DATE(orders.tgl_order) <=', $endDate)
@@ -199,7 +198,7 @@ class ReportController extends BaseController
         $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
         
         $lostCustomers = $db->table('orders')
-            ->select('clients.business_name as customer_name, MAX(orders.tgl_order) as last_order, SUM(orders.total_tagihan) as total_spent')
+            ->select("COALESCE(NULLIF(clients.business_name, ''), clients.name) as customer_name, MAX(orders.tgl_order) as last_order, SUM(orders.total_tagihan) as total_spent")           
             ->join('clients', 'clients.id_client = orders.client_id')
             ->where('orders.status_order !=', 'batal')
             ->groupBy('clients.id_client')
@@ -222,7 +221,7 @@ class ReportController extends BaseController
             ],
             'charts' => [
                 'daily' => $dailyChart,
-                'categories' => $categoryData,
+                'client_types' => $clientTypeStats,
                 'profit_by_category' => $profitByCategory, 
                 'profit_trend_type' => $profitTrendByType // SUDAH DIPERBAIKI (Tidak array kosong lagi)
             ],
@@ -291,7 +290,7 @@ class ReportController extends BaseController
 
         // C. Data Pelanggan 
         $customers = $db->table('orders')
-            ->select('clients.business_name as customer_name, COUNT(orders.id) as total_trx, SUM(orders.total_tagihan) as total_spent, MAX(orders.tgl_order) as last_order')
+            ->select("COALESCE(NULLIF(clients.business_name, ''), clients.name) as customer_name, COUNT(orders.id) as total_trx, SUM(orders.total_tagihan) as total_spent, MAX(orders.tgl_order) as last_order")            
             ->join('clients', 'clients.id_client = orders.client_id') 
             ->where('orders.status_order !=', 'batal')
             ->where('DATE(orders.tgl_order) >=', $start)->where('DATE(orders.tgl_order) <=', $end)

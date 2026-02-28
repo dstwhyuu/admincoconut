@@ -41,7 +41,7 @@
         <form @submit.prevent="resetPass('<?= $token ?>')">
             <?= csrf_field() ?>
 
-            <div x-data="{ show: false }" class="flex flex-col space-y-1">
+            <div class="flex flex-col space-y-1">
                 <label class="flex items-center space-x-1 font-semibold">
                     <i class="fas fa-lock text-accent-2"></i>
                     <span class="text-gray-700">Password Baru</span>

@@ -9,9 +9,6 @@ document.addEventListener('alpine:init', () => {
         // --- DATA FITUR BARU (DETAIL & HARGA) ---
         openDetailModal: false,
         detailClient: {},
-        specialPrices: [],
-        productList: [], // Dropdown produk
-        formPrice: { product_id: '', price: '' },
 
         // --- UI STATES ---
         isLoadingClient: false,
@@ -55,9 +52,6 @@ document.addEventListener('alpine:init', () => {
             action: 'restore',
             count: 0
         },
-
-        confirmDeletePriceModal: false,
-        priceIdToDelete: null,
 
         // --- PAGINATION ---
         currentPage: 1,
@@ -107,80 +101,15 @@ document.addEventListener('alpine:init', () => {
         
         // Membuka Modal Detail
         async openDetail(id) {
-            this.formPrice = { product_id: '', price: '' }; // Reset form harga
-            
             try {
-                // Ambil data dari Controller baru kita
                 const res = await fetch(`/admin/client/detail/${id}`);
                 if(!res.ok) throw new Error('Gagal mengambil detail');
-                
                 const data = await res.json();
                 
-                // Isi Variable State
                 this.detailClient = data.client;
-                this.specialPrices = data.special_prices;
-                this.productList = data.product_list;
-                
                 this.openDetailModal = true;
             } catch (error) {
                 this.showToast('Gagal memuat detail pelanggan', 'error');
-            }
-        },
-
-        // Menyimpan Harga Khusus
-        async saveSpecialPrice() {
-            if (!this.formPrice.product_id || !this.formPrice.price) {
-                this.showToast('Pilih produk dan isi harga!', 'error');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('client_id', this.detailClient.id_client);
-            formData.append('product_id', this.formPrice.product_id);
-            formData.append('price', this.formPrice.price);
-
-            try {
-                const res = await fetch('/admin/client/addSpecialPrice', {
-                    method: 'POST',
-                    body: formData
-                });
-                const data = await res.json();
-
-                if (res.ok) {
-                    this.showToast('Harga khusus tersimpan', 'success');
-                    // Refresh data modal agar tabel terupdate
-                    await this.openDetail(this.detailClient.id_client);
-                    await this.fetchClients();
-                } else {
-                    this.showToast(data.message, 'error');
-                }
-            } catch (e) {
-                this.showToast('Terjadi kesalahan server', 'error');
-            }
-        },
-
-        // Menghapus Harga Khusus
-        askDeletePrice(id) {
-            this.priceIdToDelete = id;
-            this.confirmDeletePriceModal = true;
-        },
-
-        // Fungsi B: EKSEKUSI HAPUS (Dipanggil tombol "Ya, Hapus" di modal)
-        async executeDeletePrice() {
-            try {
-                const res = await fetch(`/admin/client/deleteSpecialPrice/${this.priceIdToDelete}`, { method: 'DELETE' });
-                if (res.ok) {
-                    this.showToast('Harga dikembalikan ke normal', 'success');
-                    
-                    // Refresh data
-                    await this.openDetail(this.detailClient.id_client);
-                    await this.fetchClients();
-                    
-                    // Tutup modal konfirmasi
-                    this.confirmDeletePriceModal = false;
-                }
-            } catch (e) {
-                this.showToast('Gagal menghapus harga', 'error');
             }
         },
 

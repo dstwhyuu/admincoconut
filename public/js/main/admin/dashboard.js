@@ -20,6 +20,23 @@ document.addEventListener("alpine:init", () => {
         recentTransactions: [],
       },
       
+
+      hiddenPaymentStatus: [],
+      togglePaymentStatus(index) {
+        if (!paymentStatusChartInstance) return;
+        
+        // Sembunyikan/Tampilkan potongan donat
+        paymentStatusChartInstance.toggleDataVisibility(index);
+        paymentStatusChartInstance.update();
+        
+        // Simpan status ke array untuk efek coret di HTML
+        if (this.hiddenPaymentStatus.includes(index)) {
+            this.hiddenPaymentStatus = this.hiddenPaymentStatus.filter(i => i !== index);
+        } else {
+            this.hiddenPaymentStatus.push(index);
+        }
+      },
+      
       async init() {
         try {
           await this.fetchDataAndRender();
@@ -49,6 +66,8 @@ document.addEventListener("alpine:init", () => {
             recentTransactions: json.recentTransactions ?? [],
           };
 
+          
+
           this.renderCharts();
         } catch (err) {
           console.error("Gagal memuat data dashboard:", err);
@@ -57,6 +76,18 @@ document.addEventListener("alpine:init", () => {
 
       formatRupiah(v) {
         return "Rp " + parseFloat(v ?? 0).toLocaleString("id-ID");
+      },
+
+      formatDate(waktu) {
+        if (!waktu) return '-';
+        
+        if (String(waktu).includes(',')) {
+            return String(waktu).split(',')[0]; 
+        }
+        
+        const date = new Date(waktu);
+        if (isNaN(date.getTime())) return waktu; 
+        return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
       },
 
       renderCharts() {
@@ -76,6 +107,7 @@ document.addEventListener("alpine:init", () => {
           salesChartInstance.data.labels = data.labels;
           salesChartInstance.data.datasets[0].data = data.totals;
           salesChartInstance.data.datasets[1].data = data.totals;
+          salesChartInstance.options.plugins.legend.labels.boxWidth = window.innerWidth < 768 ? 25 : 40;
           salesChartInstance.update();
         } else {
           const salesCtx = document.getElementById("salesChart").getContext("2d");
@@ -100,7 +132,7 @@ document.addEventListener("alpine:init", () => {
                 {
                   type: "line",
                   label: "Garis Tren",
-                  data: initialZeroData, // Pake data 0 dulu
+                  data: initialZeroData, 
                   borderColor: "rgba(16, 185, 129, 1)",
                   backgroundColor: "rgba(16, 185, 129, 0.1)",
                   borderWidth: 2,
@@ -112,12 +144,58 @@ document.addEventListener("alpine:init", () => {
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              events: window.innerWidth <= 768 ? ['click', 'touchstart'] : ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],              
               animation: { duration: 1500, easing: 'easeOutQuart' },
+              interaction: {
+                mode: 'index',
+                intersect: false, // Tooltip responsif saat disentuh
+              },
               scales: {
+                x: {
+                  ticks: {
+                    // Font mengecil otomatis HANYA di HP
+                    font: function(context) {
+                      return { size: window.innerWidth < 768 ? 9 : 12 };
+                    }
+                  }
+                },
                 y: {
                   beginAtZero: true,
                   ticks: {
-                    callback: function(value) { return 'Rp ' + value.toLocaleString('id-ID'); }
+                    font: function(context) {
+                      return { size: window.innerWidth < 768 ? 9 : 12 };
+                    },
+                    callback: function(value) {
+                      // KONDISI 1: JIKA DESKTOP / TABLET (Kembali ke format ASLI)
+                      if (window.innerWidth >= 768) {
+                        return 'Rp ' + value.toLocaleString('id-ID');
+                      }
+                      
+                      // KONDISI 2: JIKA MOBILE (Format Diet Jt / Rb)
+                      if (value >= 1000000) {
+                        return (value / 1000000) + ' Jt';
+                      } else if (value >= 1000) {
+                        return (value / 1000) + ' Rb';
+                      }
+                      return 'Rp ' + value;
+                    }
+                  }
+                }
+              },
+              plugins: {
+                tooltip: {
+                  callbacks: {
+                    label: function(context) {
+                      return context.dataset.label + ': Rp ' + context.raw.toLocaleString('id-ID');
+                    }
+                  }
+                },
+                legend: {
+                  labels: {
+                    boxWidth: window.innerWidth < 768 ? 25 : 40, 
+                    font: function(context) {
+                      return { size: window.innerWidth < 768 ? 10 : 12 };
+                    }
                   }
                 }
               }
@@ -138,6 +216,7 @@ document.addEventListener("alpine:init", () => {
         // ==========================================
         if (paymentStatusChartInstance) {
           paymentStatusChartInstance.data.datasets[0].data = data.paymentStatus;
+          paymentStatusChartInstance.options.plugins.legend.labels.boxWidth = window.innerWidth < 768 ? 16 : 20;
           paymentStatusChartInstance.update();
         } else {
           const paymentCtx = document.getElementById("paymentStatusChart").getContext("2d");
@@ -148,7 +227,7 @@ document.addEventListener("alpine:init", () => {
             data: {
               labels: ["Lunas", "DP", "Belum Bayar"],
               datasets: [{
-                data: initialZeroPie, // Pake data 0 dulu
+                data: initialZeroPie, 
                 backgroundColor: ["#10B981", "#F59E0B", "#EF4444"],
                 hoverOffset: 4
               }],
@@ -158,16 +237,13 @@ document.addEventListener("alpine:init", () => {
               maintainAspectRatio: false,
               animation: { duration: 1500, easing: 'easeOutQuart' },
               plugins: {
-                legend: {
-                  position: 'bottom',
-                  labels: { boxWidth: 20, padding: 15, font: { size: 12 } }
-                }
+                legend: { display: false }
               },
-              layout: { padding: { bottom: 10 } },
-            },
+              layout: { padding: 0 },
+              cutout: '50%'
+            }
           });
 
-          // Suntik data aslinya dengan jeda yang sama
           setTimeout(() => {
             if (paymentStatusChartInstance) {
               paymentStatusChartInstance.data.datasets[0].data = data.paymentStatus;
@@ -199,5 +275,23 @@ document.addEventListener("alpine:init", () => {
         }
       },
     };
+  });
+});
+
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('canvas').forEach(canvas => {
+      if (!canvas.contains(e.target)) {
+          const chart = Chart.getChart(canvas);
+          
+          if (chart) {
+              chart.setActiveElements([]);
+              
+              if (chart.tooltip) {
+                  chart.tooltip.setActiveElements([], {x: 0, y: 0});
+              }
+              
+              chart.update();
+          }
+      }
   });
 });

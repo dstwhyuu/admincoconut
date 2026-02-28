@@ -203,7 +203,7 @@ class AuthController extends BaseController
         
         // Panggil template email yang baru dibuat, sambil mengirimkan $nama dan $link
         $emailView = view('email/reset_password', [
-            'nama' => $user['nama_lengkap'] ?? 'Pengguna', // Ambil nama dari database
+            'nama' => $user['name'] ?? 'Pengguna', // Ambil nama dari database
             'link' => $resetLink
         ]);
         
@@ -252,6 +252,15 @@ class AuthController extends BaseController
         $resetData = $resetModel->where('token', $postToken)->first();
         if (!$resetData) {
             return $this->response->setJSON(['success' => false, 'message' => 'Token tidak valid atau sudah kadaluarsa.', 'csrf_token' => csrf_hash()]);
+        }
+
+        if (strtotime($resetData['created_at']) < time() - 3600) {
+            $resetModel->where('email', $resetData['email'])->delete();
+            return $this->response->setJSON([
+                'success' => false, 
+                'message' => 'Token sudah kadaluarsa (berlaku hanya 1 jam). Silakan request link baru.', 
+                'csrf_token' => csrf_hash()
+            ]);
         }
 
         // Update Password di tabel User

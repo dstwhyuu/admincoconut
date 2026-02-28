@@ -17,14 +17,15 @@ Manajemen Order
 
         <main class="flex flex-col flex-1 bg-gray-50/30 font-secondary overflow-y-auto overflow-x-hidden min-h-screen">
                 
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center pt-22 px-4 pb-4 md:pt-24 md:px-6 md:pb-6 lg:p-8 gap-2 md:gap-4">
-                    <div class="w-full md:w-auto">
-                        <h1 class="text-xl text-primary font-primary font-bold">Manajemen Order</h1>
-                        <p class="text-gray-600 text-sm mt-1">Kelola Reguler & Event Order.</p>
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center pt-18 px-4 pb-4 md:pt-24 md:px-6 md:pb-6 lg:p-8 gap-3 md:gap-4">
+                    
+                    <div class="min-w-0 flex-1 w-full lg:w-auto">
+                        <h1 class="text-xl md:text-2xl text-primary font-primary font-bold truncate">Manajemen Order</h1>
+                        <p class="text-gray-600 text-[13px] md:text-base mt-0.5 md:mt-0 truncate">Kelola Reguler & Event Order.</p>
                     </div>
 
-                    <div class="flex items-center gap-2 w-full md:w-auto mt-1 md:mt-0">
-                        
+                    <div class="shrink-0 flex items-center gap-2 w-full lg:w-auto mt-1 lg:mt-0">
+
                         <div class="relative group flex-1 md:flex-none">
                             <div class="hidden md:flex absolute inset-y-0 left-0 pl-3 items-center pointer-events-none">
                                 <i class="fas fa-calendar-alt text-primary"></i>

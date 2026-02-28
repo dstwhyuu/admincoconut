@@ -36,6 +36,12 @@ $jsConfig = [
         input[type="number"] { 
             -moz-appearance: textfield; /* Khusus untuk Firefox */
         }
+        .ts-dropdown .ts-dropdown-content {
+            /* 240px ini setara dengan tinggi sekitar 4-5 baris item produk kita */
+            max-height: 240px !important; 
+            overflow-y: auto !important;
+            padding-bottom: 5px;
+        }
     </style>
 
     <div class="fixed top-0 w-full z-40 bg-white border-b border-gray-200 shadow-sm">
@@ -45,14 +51,13 @@ $jsConfig = [
     <div class="flex">
         <?= $this->include('components/sidebar'); ?>
 
-        <main class="flex-1 p-4 md:p-6 pb-20 overflow-y-auto h-[calc(100vh-64px)]">
-            
+        <main class="flex-1 pt-18 px-4 pb-20 md:pt-6 md:px-6 lg:p-8 overflow-y-auto h-[calc(100vh-64px)]">            
         <div class="mb-1 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 
-        <div class="flex flex-col md:flex-row justify-between items-end mb-4 gap-4">
-                <div class="w-full md:w-auto">
-                    <h1 class="text-xl text-primary font-primary font-bold">Form Order</h1>
-                    <p class="text-gray-600 text-sm mt-1">Silakan isi form dibawah ini dengan lengkap.</p>
+        <div class="w-full flex justify-between items-center gap-3 mb-5 mt-1">
+                <div class="min-w-0 flex-1">
+                    <h1 class="text-xl md:text-2xl text-primary font-primary font-bold truncate">Form Order</h1>
+                    <p class="text-gray-600 text-[13px] md:text-base mt-0.5 md:mt-0 truncate">Silakan isi form dibawah ini dengan lengkap.</p>
                 </div>
             </div>
             </div>
@@ -107,7 +112,7 @@ $jsConfig = [
                                 <div class="flex justify-between items-center mb-2">
                                     <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wide">Alamat Pengiriman</label>
                                 </div>
-                                <input type="text" x-model="form.delivery_address" placeholder="Contoh: Jl. Raya Kuta No. 88..." class="w-full py-2 px-3 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]">
+                                <input type="text" x-model="form.delivery_address" placeholder="Opsional..." class="w-full py-2 px-3 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]">
                             </div>
 
                         </div>
@@ -386,8 +391,7 @@ $jsConfig = [
                     </div>
                 </div>
             </div>
-            <div class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-3 px-4 z-50 xl:hidden shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)] flex justify-between items-center transition-all">
-                
+            <div class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-3 px-4 z-30 xl:hidden shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)] flex justify-between items-center transition-all">                
                 <div class="flex flex-col">
                     <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Grand Total</span>
                     <span class="text-lg font-black text-primary leading-none" x-text="formatRupiah(grandTotal)"></span>

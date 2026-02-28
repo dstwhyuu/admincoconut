@@ -67,8 +67,7 @@
     /* Header */
     .invoice-box .header-title { font-size: 28px; font-weight: 800; letter-spacing: 1px; margin: 0; color: #111; line-height: 1; }
     .invoice-box .company-name { font-size: 14px; font-weight: bold; margin-top: 5px; }
-    .invoice-box .company-info { font-size: 10px; color: #555; margin-top: 2px; }
-
+    .invoice-box .company-info { font-size: 11px; color: #555; margin-top: 8px; }
     /* Separator */
     .invoice-box .separator { border-top: 2px solid #eee; border-bottom: 2px solid #eee; padding: 8px 0; margin-bottom: 20px; }
 
@@ -102,9 +101,9 @@
                 <td width="50%" valign="top">
                     <h1 class="header-title text-uppercase">INVOICE</h1>
                     <div class="company-name text-uppercase">Bali Coconut Art</div>
-                    <div class="company-info text-uppercase">
-                        Jl. Raya Buleleng No. 123, Bali<br>
-                        Phone: +62 812-3456-7890 | Email: info@balicoconut.com
+                    <div class="company-info">
+                        Jl. Dharmawangsa, Kuta Selatan, Badung, Bali<br>
+                        Phone: +62 821-4644-5465 | Email: balicoconutart@gmail.com
                     </div>
                 </td>
                 <td width="50%" align="right" valign="top" class="text-right">
@@ -204,10 +203,10 @@
                     <div class="notes-box">
                         <div class="font-bold" style="margin-bottom: 5px;">TERMS & CONDITIONS:</div>
                         <?= $order['catatan'] ? nl2br($order['catatan']) : 
-                        "1. Payment is due upon receipt.<br>
-                         2. Please transfer to <strong>BCA: 123-456-7890 (Bali Coconut Art)</strong>.<br>
-                         3. <strong>Natural Variation:</strong> As this is a handmade product, slight variations in texture/color may occur.<br>
-                         4. Custom/Personalized items are <strong>non-refundable</strong>." 
+                        "1. Payment must be completed before the due date.<br>
+                         2. Please transfer the payment to: <strong>BNI 0364442468 (Gede Angga Darma Cahyadi)</strong><br>
+                         3. Purchased or processed items cannot be canceled or refunded.<br>
+                         4. Please provide the proof of transfer upon payment confirmation."
                         ?>
                     </div>
                 </td>
