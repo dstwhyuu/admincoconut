@@ -254,8 +254,8 @@ Laporan Bisnis
                                 <div x-show="!data.charts.client_types || data.charts.client_types.length === 0" 
                                         class="absolute inset-0 flex flex-col items-center justify-center text-gray-400"
                                         style="display: none;">
-                                    <img src="<?= base_url('images/illustration/nodata.png') ?>" class="w-24 h-auto mb-2 opacity-50">
-                                    <span class="text-xs">Data kosong</span>
+                                    <img src="<?= base_url('images/illustration/nodata.png') ?>" class="w-24 h-auto mb-2 opacity-90">
+                                    <span class="text-xs">Data Tipe Client Kosong</span>
                                 </div>
                             </div>
 

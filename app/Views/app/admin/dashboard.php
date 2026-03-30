@@ -104,16 +104,14 @@
                     </div>
                     <div class="flex flex-col lg:flex-row gap-4 items-stretch">
 
-                    <!-- Grafik Tren 7 Hari -->
                     <div class="bg-white rounded-lg shadow-md p-4 lg:p-6 lg:w-2/3 flex flex-col">
                         <h2 class="font-bold text-gray-700 mb-4">Tren Omset 7 Hari Terakhir</h2>
                         <div class="flex-1 relative min-h-[220px] md:min-h-[300px]">
                             <canvas id="salesChart" class="absolute inset-0 w-full h-full"></canvas>
                         </div>
                     </div>
-
-                    <!-- Top Produk Bulan Ini -->
-                    <div class="bg-white rounded-lg shadow-md p-4 lg:p-6 lg:w-1/3 flex flex-col h-full">
+                    
+                    <div class="bg-white rounded-lg shadow-md p-4 lg:p-6 lg:w-1/3 flex flex-col max-h-[350px] lg:max-h-[390px]">
                         <div class="flex items-center justify-between mb-4">
                             <h2 class="font-bold text-gray-700">Top Produk (Bulan Ini)</h2>
                             <a href="<?= base_url('admin/product') ?>" class="text-xs text-primary hover:underline">Lihat Semua</a>
@@ -128,7 +126,6 @@
                             <div class="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3" x-show="data.topProducts && data.topProducts.length > 0">
                                 <template x-for="(product, index) in data.topProducts.slice(0, 6)" :key="index">
                                     <div class="bg-white border border-gray-100 rounded-lg p-1.5 hover:shadow-md transition-shadow duration-200 flex flex-col">
-                                        <!-- Gambar Produk -->
                                         <div class="aspect-square w-full bg-gray-50 rounded-md overflow-hidden border border-gray-100 mb-1.5 relative group">
                                             <template x-if="product.photo">
                                                 <img :src="product.photo" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
@@ -142,7 +139,6 @@
                                                 <span x-text="'#' + (index + 1)"></span>
                                             </div>
                                         </div>
-                                        <!-- Info Produk -->
                                         <div class="flex flex-col min-w-0">
                                             <div class="mb-0.5">
                                                 <div class="text-[8px] uppercase tracking-wider text-gray-500 font-medium truncate" x-text="product.category_name || 'Lainnya'"></div>
@@ -165,29 +161,39 @@
                     <div class="bg-white rounded-lg shadow-md p-3 md:p-6 lg:w-1/3 flex flex-col">
                         <h2 class="text-sm md:text-base font-bold text-gray-700 mb-2 md:mb-4 text-left">Status Pembayaran (Bulan Ini)</h2>
                         
-                        <div class="flex-1 flex flex-col min-h-0">
-                            <div class="w-full max-w-xs relative h-[180px] md:h-[260px] flex-shrink-0 m-auto">
-                                <canvas id="paymentStatusChart" class="absolute inset-0 w-full h-full"></canvas>
-                            </div>
+                        <div class="flex-1 flex flex-col min-h-0 justify-center">
                             
-                            <div class="flex items-center justify-center gap-3 md:gap-5 mt-4 md:mt-6 pt-4 w-full border-t border-gray-50/0">
-                                
-                                <button @click="togglePaymentStatus(0)" class="flex items-center gap-1.5 md:gap-2 group focus:outline-none transition-all" :class="hiddenPaymentStatus.includes(0) ? 'opacity-40 grayscale' : 'hover:opacity-80'">
-                                    <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full shadow-sm bg-[#10B981] transition-transform group-hover:scale-110"></span>
-                                    <span class="text-[10px] md:text-xs font-semibold text-gray-600 transition-colors" :class="hiddenPaymentStatus.includes(0) ? 'line-through text-gray-400' : 'group-hover:text-gray-800'">Lunas</span>
-                                </button>
-                                
-                                <button @click="togglePaymentStatus(1)" class="flex items-center gap-1.5 md:gap-2 group focus:outline-none transition-all" :class="hiddenPaymentStatus.includes(1) ? 'opacity-40 grayscale' : 'hover:opacity-80'">
-                                    <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full shadow-sm bg-[#F59E0B] transition-transform group-hover:scale-110"></span>
-                                    <span class="text-[10px] md:text-xs font-semibold text-gray-600 transition-colors" :class="hiddenPaymentStatus.includes(1) ? 'line-through text-gray-400' : 'group-hover:text-gray-800'">DP</span>
-                                </button>
-                                
-                                <button @click="togglePaymentStatus(2)" class="flex items-center gap-1.5 md:gap-2 group focus:outline-none transition-all" :class="hiddenPaymentStatus.includes(2) ? 'opacity-40 grayscale' : 'hover:opacity-80'">
-                                    <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full shadow-sm bg-[#EF4444] transition-transform group-hover:scale-110"></span>
-                                    <span class="text-[10px] md:text-xs font-semibold text-gray-600 transition-colors" :class="hiddenPaymentStatus.includes(2) ? 'line-through text-gray-400' : 'group-hover:text-gray-800'">Belum Bayar</span>
-                                </button>
-
+                            <div x-show="!data.paymentStatus || data.paymentStatus.reduce((a, b) => a + b, 0) === 0" class="flex flex-col items-center justify-center h-full w-full py-6">
+                                <img src="<?= base_url('images/illustration/nodata.png') ?>" class="w-24 md:w-32 h-auto opacity-80" alt="No Data">
+                                <p class="text-gray-500 text-center text-sm mt-3">Belum ada transaksi bulan ini.</p>
                             </div>
+                    
+                            <div x-show="data.paymentStatus && data.paymentStatus.reduce((a, b) => a + b, 0) > 0" class="flex flex-col w-full h-full">
+                                
+                                <div class="w-full max-w-xs relative h-[180px] md:h-[260px] flex-shrink-0 m-auto">
+                                    <canvas id="paymentStatusChart" class="absolute inset-0 w-full h-full"></canvas>
+                                </div>
+                                
+                                <div class="flex items-center justify-center gap-3 md:gap-5 mt-4 md:mt-6 pt-4 w-full border-t border-gray-50/0">
+                                    
+                                    <button @click="togglePaymentStatus(0)" class="flex items-center gap-1.5 md:gap-2 group focus:outline-none transition-all" :class="hiddenPaymentStatus.includes(0) ? 'opacity-40 grayscale' : 'hover:opacity-80'">
+                                        <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full shadow-sm bg-[#10B981] transition-transform group-hover:scale-110"></span>
+                                        <span class="text-[10px] md:text-xs font-semibold text-gray-600 transition-colors" :class="hiddenPaymentStatus.includes(0) ? 'line-through text-gray-400' : 'group-hover:text-gray-800'">Lunas</span>
+                                    </button>
+                                    
+                                    <button @click="togglePaymentStatus(1)" class="flex items-center gap-1.5 md:gap-2 group focus:outline-none transition-all" :class="hiddenPaymentStatus.includes(1) ? 'opacity-40 grayscale' : 'hover:opacity-80'">
+                                        <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full shadow-sm bg-[#F59E0B] transition-transform group-hover:scale-110"></span>
+                                        <span class="text-[10px] md:text-xs font-semibold text-gray-600 transition-colors" :class="hiddenPaymentStatus.includes(1) ? 'line-through text-gray-400' : 'group-hover:text-gray-800'">DP</span>
+                                    </button>
+                                    
+                                    <button @click="togglePaymentStatus(2)" class="flex items-center gap-1.5 md:gap-2 group focus:outline-none transition-all" :class="hiddenPaymentStatus.includes(2) ? 'opacity-40 grayscale' : 'hover:opacity-80'">
+                                        <span class="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full shadow-sm bg-[#EF4444] transition-transform group-hover:scale-110"></span>
+                                        <span class="text-[10px] md:text-xs font-semibold text-gray-600 transition-colors" :class="hiddenPaymentStatus.includes(2) ? 'line-through text-gray-400' : 'group-hover:text-gray-800'">Belum Bayar</span>
+                                    </button>
+                    
+                                </div>
+                            </div>
+                    
                         </div>
                     </div>
                     <!-- Transaksi Terakhir -->

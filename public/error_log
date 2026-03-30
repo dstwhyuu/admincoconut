@@ -1,0 +1,11 @@
+[28-Feb-2026 23:55:37 Asia/Jakarta] PHP Fatal error:  Uncaught RuntimeException: Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.2.0". You are running 8.1.34. in /home/balg4595/public_html/vendor/composer/platform_check.php:26
+Stack trace:
+#0 /home/balg4595/public_html/vendor/composer/autoload_real.php(25): require()
+#1 /home/balg4595/public_html/vendor/autoload.php(22): ComposerAutoloaderInit657ac079313fab046eb8c29fe1d6992b::getLoader()
+#2 /home/balg4595/public_html/vendor/codeigniter4/framework/system/Autoloader/Autoloader.php(146): include('/home/balg4595/...')
+#3 /home/balg4595/public_html/vendor/codeigniter4/framework/system/Autoloader/Autoloader.php(131): CodeIgniter\Autoloader\Autoloader->loadComposerAutoloader()
+#4 /home/balg4595/public_html/vendor/codeigniter4/framework/system/Boot.php(282): CodeIgniter\Autoloader\Autoloader->initialize()
+#5 /home/balg4595/public_html/vendor/codeigniter4/framework/system/Boot.php(55): CodeIgniter\Boot::loadAutoloader()
+#6 /home/balg4595/public_html/public/index.php(59): CodeIgniter\Boot::bootWeb()
+#7 {main}
+  thrown in /home/balg4595/public_html/vendor/composer/platform_check.php on line 26
