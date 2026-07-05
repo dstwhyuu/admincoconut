@@ -33,16 +33,11 @@ class OrderController extends BaseController
         $startDate = $this->request->getGet('start_date') ?? date('Y-m-01');
         $endDate   = $this->request->getGet('end_date') ?? date('Y-m-t');
 
-       // 2. MENGHITUNG BADGE NOTIFIKASI (LENGKAP)
+        // 2. MENGHITUNG BADGE NOTIFIKASI (Hanya Hitung Active Saja)
         $this->orderModel->resetQuery();
         $countActive = $this->orderModel
                             ->whereIn('status_order', ['pending', 'proses'])
                             ->countAllResults();
-        $this->orderModel->resetQuery();
-        $countHistoryUnpaid = $this->orderModel
-                                   ->where('status_order', 'selesai')
-                                   ->where('status_bayar !=', 'lunas')
-                                   ->countAllResults();
 
         // 3. QUERY UTAMA
         $this->orderModel->select('orders.*, clients.business_name, clients.name as pic_name, clients.client_type_id, clients.phone')
@@ -50,6 +45,11 @@ class OrderController extends BaseController
 
         // 4. LOGIKA FILTER
         $keyword = $this->request->getGet('keyword');
+
+        $clientIdFilter = $this->request->getGet('client_id');
+        if ($clientIdFilter) {
+            $this->orderModel->where('orders.client_id', $clientIdFilter);
+        }
 
         if ($keyword) {
             $this->orderModel->groupStart()
@@ -62,12 +62,26 @@ class OrderController extends BaseController
             $this->orderModel->where('orders.tgl_order <=', $endDate);
         }
 
-        // 5. FILTER TAB
+        // 5. FILTER TAB (SKENARIO BARU: UX TO-DO LIST)
         $currentTab = $this->request->getGet('tab') ?? 'active';
         if ($currentTab == 'active') {
-            $this->orderModel->whereNotIn('status_order', ['selesai', 'batal']);
+            // Tab Berjalan: Bukan Batal DAN (Bukan Selesai ATAU Belum Lunas)
+            $this->orderModel->groupStart()
+                ->where('orders.status_order !=', 'batal')
+                ->groupStart()
+                    ->where('orders.status_order !=', 'selesai')
+                    ->orWhere('orders.status_bayar !=', 'lunas')
+                ->groupEnd()
+            ->groupEnd();
         } else {
-            $this->orderModel->whereIn('status_order', ['selesai', 'batal']);
+            // Tab Riwayat: (Selesai DAN Lunas) ATAU Batal
+            $this->orderModel->groupStart()
+                ->where('orders.status_order', 'batal')
+                ->orGroupStart()
+                    ->where('orders.status_order', 'selesai')
+                    ->where('orders.status_bayar', 'lunas')
+                ->groupEnd()
+            ->groupEnd();
         }
 
         // 6. FILTER TAMBAHAN (TIPE ORDER)
@@ -107,10 +121,32 @@ class OrderController extends BaseController
         // 8. PAGINATION
         $dataOrders = $this->orderModel->paginate(10);
         $pager = $this->orderModel->pager;
+
+        $groupedOrders = [];
+        foreach ($dataOrders as $order) {
+            $clientId = $order['client_id'];
+            
+            if (!isset($groupedOrders[$clientId])) {
+                $groupedOrders[$clientId] = [
+                    'client_id'     => $clientId,
+                    'business_name' => $order['business_name'],
+                    'pic_name'      => $order['pic_name'],
+                    'total_tagihan' => 0,
+                    'orders'        => []
+                ];
+            }
+            
+            $groupedOrders[$clientId]['orders'][] = $order;
+            $groupedOrders[$clientId]['total_tagihan'] += $order['total_tagihan'];
+        }
+
+        // Ambil semua data client buat ngisi dropdown cetak rekap
+        $allClients = $this->clientModel->where('deleted_at', null)->orderBy('business_name', 'ASC')->findAll();
         
         $data = [
             'title' => 'Manajemen Order',
             'orders' => $dataOrders,
+            'groupedOrders' => $groupedOrders,
             'pager' => $pager,
             'activeKeyword' => $keyword,
             'activeFilter' => $filter,
@@ -119,9 +155,10 @@ class OrderController extends BaseController
             'activeSort' => $sort,
             'currentTab' => $currentTab,
             'countActive' => $countActive,
-            'countHistoryUnpaid' => $countHistoryUnpaid,
             'startDate' => $startDate,
-            'endDate' => $endDate
+            'endDate' => $endDate,
+            'activeClientId' => $clientIdFilter,
+            'clients' => $allClients
         ];
 
         return view('app/admin/order_list', $data);
@@ -253,9 +290,10 @@ class OrderController extends BaseController
 
         // 3. Ambil Item Barang
         $items = $this->orderItemModel
-            ->select('order_items.*, products.nama_product as product_name')
+            ->select('order_items.*, products.nama_product as product_name, orders.tgl_order')
             ->join('products', 'products.id_product = order_items.product_id', 'left')
-            ->where('order_id', $id)
+            ->join('orders', 'orders.id = order_items.order_id', 'left')
+            ->where('order_items.order_id', $id)
             ->findAll();
 
         // 4. Kirim Data ke View
@@ -280,11 +318,12 @@ class OrderController extends BaseController
 
        $client = $this->clientModel->find($order['client_id']);
 
-       $items = $this->orderItemModel->select('order_items.*, products.nama_product as product_name') 
-                                     ->join('products', 'products.id_product = order_items.product_id', 'left')
-                                     ->where('order_id', $id)
-                                     ->findAll();
-
+       $items = $this->orderItemModel
+            ->select('order_items.*, products.nama_product as product_name, orders.tgl_order')
+            ->join('products', 'products.id_product = order_items.product_id', 'left')
+            ->join('orders', 'orders.id = order_items.order_id', 'left')
+            ->where('order_items.order_id', $id)
+            ->findAll();
        $data = [
            'order' => $order,
            'items' => $items,
@@ -449,4 +488,149 @@ class OrderController extends BaseController
 
         return $this->response->setStatusCode(400)->setJSON(['success' => false, 'message' => 'Data tidak valid']);
     }
+
+   // --- FUNGSI REKAP INVOICE KOLEKTIF (VERSI AUTO DOWNLOAD PDF) ---
+   public function recapInvoice()
+   {
+       $clientId = $this->request->getGet('client_id');
+       $startDate = $this->request->getGet('start_date');
+       $endDate = $this->request->getGet('end_date');
+       
+       // 1. TANGKAP PARAMETER PILIHAN MODAL
+       $statusBayar = $this->request->getGet('status_bayar') ?? 'all';
+
+       if (!$clientId || !$startDate || !$endDate) {
+           return redirect()->back()->with('error', 'Silakan pilih Client dan rentang tanggal untuk rekap.');
+       }
+
+       $client = $this->clientModel->find($clientId);
+       
+       // 2. INISIALISASI QUERY DASAR
+       $this->orderModel->where('client_id', $clientId)
+                        ->where('tgl_order >=', $startDate)
+                        ->where('tgl_order <=', $endDate)
+                        ->whereNotIn('status_order', ['batal']);
+
+       // 3. APLIKASIKAN FILTER & JUDUL DINAMIS
+       if ($statusBayar == 'lunas') {
+           // Hanya tarik yang lunas
+           $this->orderModel->where('status_bayar', 'lunas');
+           $judulRekap = "KWITANSI PEMBAYARAN LUNAS PERIODE: ";
+       } elseif ($statusBayar == 'belum_bayar') {
+           // Tarik yang belum_bayar dan dp (semua yang belum lunas)
+           $this->orderModel->where('status_bayar !=', 'lunas');
+           $judulRekap = "TAGIHAN BELUM LUNAS PERIODE: ";
+       } else {
+           // Tarik semua (gabungan)
+           $judulRekap = "REKAPITULASI FULL STATEMENT PERIODE: ";
+       }
+
+       $orders = $this->orderModel->findAll();
+
+       if (empty($orders)) {
+           return redirect()->back()->with('error', 'Tidak ada transaksi untuk client ini pada kategori tersebut.');
+       }
+
+       $orderIds = array_column($orders, 'id');
+       $items = $this->orderItemModel
+           ->select('order_items.*, products.nama_product as product_name, orders.tgl_order, orders.no_order, orders.status_bayar, orders.jumlah_uang_muka')
+           ->join('products', 'products.id_product = order_items.product_id', 'left')
+           ->join('orders', 'orders.id = order_items.order_id', 'left')
+           ->whereIn('order_items.order_id', $orderIds)
+           ->orderBy('orders.tgl_order', 'ASC')
+           ->findAll();
+
+       $grandTotal = 0;
+       $totalDP = 0;
+       foreach($orders as $o) {
+           $grandTotal += $o['total_tagihan'];
+           $totalDP += $o['jumlah_uang_muka'];
+       }
+
+       // 4. MASUKKAN JUDUL DINAMIS KE DALAM CATATAN
+       $catatanRekap = $judulRekap . date('d/m/Y', strtotime($startDate)) . " s/d " . date('d/m/Y', strtotime($endDate)) . "\n\n1. Payment must be completed before the due date.\n2. Please transfer the payment to: BNI 0364442468 (Gede Angga Darma Cahyadi)\n3. Purchased or processed items cannot be canceled or refunded.\n4. Please provide the proof of transfer upon payment confirmation.";
+
+       // Bikin Dummy Order 100% mirip aslinya biar view gak bingung
+       $dummyOrder = [
+           'no_order' => 'REKAP/' . date('ym', strtotime($endDate)) . '/' . sprintf('%03d', $clientId),
+           'tgl_order' => date('Y-m-d'), 
+           'alamat_pengiriman' => '', 
+           'catatan' => $catatanRekap,
+           'total_tagihan' => $grandTotal,
+           'jumlah_uang_muka' => $totalDP
+       ];
+
+       $data = [
+           'order'  => $dummyOrder,
+           'items'  => $items,
+           'client' => $client,
+           'is_pdf' => true
+       ];
+
+       // Bypass ke HTML murni jika request dari html2pdf Javascript
+       if ($this->request->getGet('html_only') == 'true') {
+           $data['is_pdf'] = false; 
+           return view('app/admin/order_preview', $data); 
+       }
+
+       // --- PROSES RENDER PDF (TanPA Redirect) ---
+       $html = view('app/admin/order_preview', $data);
+
+       $options = new \Dompdf\Options();
+       $options->set('isRemoteEnabled', true);
+       $options->set('defaultFont', 'Helvetica');
+       
+       $dompdf = new \Dompdf\Dompdf($options);
+       $dompdf->loadHtml($html);
+       $dompdf->setPaper('A4', 'portrait');
+       $dompdf->render();
+
+       $filename = 'Rekap-Invoice-' . str_replace(' ', '-', $client['business_name']) . '.pdf';
+       
+       // Attachment => true bikin browser otomatis nge-download filenya
+       $dompdf->stream($filename, ["Attachment" => true]);
+   }
+
+   // --- API LUNAS SEMUA PER CLIENT (POIN 4) ---
+   public function lunasSemua()
+   {
+       if (!$this->request->isAJAX()) return $this->response->setStatusCode(404);
+
+       $json = $this->request->getJSON();
+       $clientId = $json->client_id;
+       $startDate = $json->start_date;
+       $endDate = $json->end_date;
+
+       if (!$clientId) return $this->response->setJSON(['success' => false, 'message' => 'Client ID tidak valid']);
+
+       $orders = $this->orderModel->where('client_id', $clientId)
+                                  ->where('tgl_order >=', $startDate)
+                                  ->where('tgl_order <=', $endDate)
+                                  ->whereNotIn('status_order', ['batal'])
+                                  ->where('status_bayar !=', 'lunas')
+                                  ->findAll();
+
+       if(empty($orders)) {
+           return $this->response->setJSON(['success' => false, 'message' => 'Semua tagihan di periode ini sudah lunas!']);
+       }
+
+       $db = \Config\Database::connect();
+       $db->transStart();
+
+       foreach($orders as $o) {
+        $this->orderModel->update($o['id'], [
+            'status_order'     => 'selesai',
+            'status_bayar'     => 'lunas',
+            'jumlah_uang_muka' => $o['total_tagihan']
+        ]);
+    }
+
+       $db->transComplete();
+
+       if ($db->transStatus() === false) {
+           return $this->response->setJSON(['success' => false, 'message' => 'Gagal mengupdate database']);
+       }
+
+       return $this->response->setJSON(['success' => true, 'message' => count($orders) . ' tagihan berhasil dilunaskan!']);
+   }
 }

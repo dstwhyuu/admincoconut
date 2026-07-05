@@ -26,35 +26,69 @@ Manajemen Pelanggan
                     <?= date('l, d M Y'); ?>
                 </div>
             </div>
-            <div class="px-4 md:px-6 lg:px-8 pb-10">
+            <div class="mt-4 md:mt-6 lg:mt-8 px-4 md:px-6 lg:px-8 pb-20 flex flex-col gap-5">
+                
+                <div class="flex flex-col w-full min-w-0">
+        
+                    <div class="flex justify-between items-center mb-3">
+                        <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
+                            <i class="fas fa-users text-base md:text-lg text-primary mr-1.5 md:mr-2"></i> 
+                            <span x-text="showClientTrash ? 'Sampah Pelanggan' : 'Daftar Pelanggan'"></span>
+                        </h1>
+                        
+                        <div class="flex items-center gap-2">
+                            <button @click="toggleTrashClients()" 
+                                :class="showClientTrash ? 'bg-red-50 text-red-600 border-red-100' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-primary'"
+                                class="w-9 h-9 flex items-center justify-center rounded-md transition-colors shadow-sm border" 
+                                title="Sampah Pelanggan">
+                                <i class="fas fa-trash-alt text-sm md:text-base"></i>
+                            </button>
 
-    <div class="flex flex-col lg:flex-row gap-6 mt-6">
+                            <button @click="openAddClient()" class="h-9 px-3 flex items-center justify-center bg-white border border-gray-200 text-primary hover:bg-primary/5 hover:border-primary/30 rounded-md transition-colors shadow-sm text-xs font-bold gap-1.5" title="Tambah Pelanggan">
+                                <i class="fas fa-plus text-[11px]"></i>
+                                <span>Pelanggan</span>
+                            </button>
+                        </div>
+                    </div>
 
-        <div class="flex flex-col space-y-2 w-full lg:flex-1 min-w-0">
-            
-            <div class="flex justify-between items-center">
-                <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
-                    <i class="fas fa-users text-lg text-primary mr-2"></i> 
-                    <span x-text="showClientTrash ? 'Sampah Pelanggan' : 'Daftar Pelanggan'"></span>
-                </h1>
-                <div class="flex items-center gap-2">
-                    <button @click="toggleTrashClients()" :class="showClientTrash ? 'bg-red-50 text-red-600' : 'text-primary hover:bg-gray-100'" class="w-9 h-9 flex items-center justify-center rounded-md transition-colors" title="Sampah">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                    <button @click="openAddClient()" class="w-9 h-9 flex items-center justify-center text-primary hover:bg-gray-100 rounded-md transition-colors" title="Tambah Pelanggan">
-                        <i class="fas fa-plus"></i>
-                    </button>
-                </div>
-            </div>
+                    <div class="flex items-center justify-between gap-3 mb-4 border-b border-gray-100 pb-2" x-show="!showClientTrash">
+                        
+                        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1">
+                            <button @click="selectedFilterType = 'all'"
+                                    class="px-5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0"
+                                    :class="selectedFilterType === 'all' ? 'bg-primary text-white border-primary shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+                                Semua
+                            </button>
+                            <template x-for="t in types" :key="t.id">
+                                <button @click="selectedFilterType = t.id"
+                                        class="px-5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0"
+                                        :class="selectedFilterType === t.id ? 'bg-primary text-white border-primary shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+                                        x-text="t.type_name">
+                                </button>
+                            </template>
 
-            <div class="mt-1 mb-2">
-                <div class="relative group">
-                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
-                    <input type="text" x-model="searchQuery" placeholder="Cari nama orang atau usaha..." class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm outline-none transition-all">
-                </div>
-            </div>
+                            <button @click="openAddType()" 
+                                    class="w-8 h-8 bg-white border border-gray-200 text-gray-500 hover:text-primary hover:bg-primary/5 rounded-full text-xs font-bold flex items-center justify-center shrink-0 shadow-sm" 
+                                    title="Tambah Tipe Baru">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </button>
+                        </div>
 
-            <div class="bg-white rounded-lg shadow-md overflow-hidden mt-4 border border-gray-100 relative">
+                        <div class="flex items-center shrink-0 pl-2 border-l border-gray-200">
+                            <button @click="openManageTypeModal = true" class="w-9 h-9 flex items-center justify-center bg-white border border-gray-200 text-gray-500 hover:text-primary hover:bg-gray-50 rounded-md transition-colors shadow-sm" title="Pengaturan Tipe Pelanggan">
+                                <i class="fas fa-cog text-sm md:text-base"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="relative group">
+                            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                            <input type="text" x-model="searchQuery" placeholder="Cari nama orang atau usaha..." class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden mt-4 border border-gray-100 relative">
                 
             <div x-show="!showClientTrash">
                     
@@ -63,8 +97,9 @@ Manajemen Pelanggan
                             <thead class="bg-primary text-white sticky top-0 z-10">
                                 <tr>
                                     <th class="px-4 py-3 text-center w-16 font-bold tracking-wide">No</th>
-                                    <th class="px-4 py-3 text-left font-bold tracking-wide">Info Pelanggan</th>
-                                    <th class="px-4 py-3 text-center w-32 font-bold tracking-wide">Kontak</th>
+                                    <th class="px-4 py-3 text-left font-bold tracking-wide">Nama Usaha</th>
+                                    <th class="px-4 py-3 text-left font-bold tracking-wide">Nama PIC</th>
+                                    <th class="px-4 py-3 text-left font-bold tracking-wide w-48">Kontak</th>
                                     <th class="px-4 py-3 text-center font-bold tracking-wide">Tipe</th>
                                     <th class="px-4 py-3 text-center font-bold tracking-wide">Aksi</th>
                                 </tr>
@@ -97,32 +132,41 @@ Manajemen Pelanggan
 
                                 <template x-for="(c, index) in paginatedClients" :key="c.id_client">
                                     <tr class="hover:bg-gray-50 transition duration-150">
+                                        
                                         <td class="px-4 py-3 text-center text-gray-600 font-semibold" x-text="index + 1 + (currentPage - 1) * itemsPerPage"></td>
+                                        
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <div class="flex flex-col">
-                                                <span class="text-sm font-bold text-gray-900" x-text="c.name"></span>
-                                                <div class="flex items-center mt-1">
-                                                    <div class="flex items-center text-xs text-gray-500 mr-2">
-                                                        <i class="fas fa-building mr-1.5 text-gray-400"></i>
-                                                        <span x-text="c.business_name || '-'"></span>
-                                                    </div>
-                                                </div>
+                                            <div class="flex items-center text-sm font-bold text-gray-900">
+                                                <i class="fas fa-building mr-2 text-gray-400"></i>
+                                                <span x-text="c.business_name || '-'"></span>
                                             </div>
                                         </td>
-                                        <td class="px-4 py-3 text-center">
-                                            <a :href="'https://wa.me/' + c.phone.replace(/[^0-9]/g, '')" target="_blank" 
-                                            class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-green-100 text-green-600 hover:bg-green-200 hover:text-green-700 transition-colors" title="Chat WhatsApp">
-                                                <i class="fab fa-whatsapp text-lg"></i>
-                                            </a>
+
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="text-sm" :class="c.name ? 'font-medium text-gray-600' : 'font-medium text-gray-400'" x-text="c.name || '(-)'"></span>                                        
+                                    </td>
+
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <template x-if="c.phone">
+                                                <a :href="'https://wa.me/' + c.phone.replace(/[^0-9]/g, '')" target="_blank" 
+                                                class="text-sm font-bold text-emerald-700 hover:text-emerald-700 hover:underline transition-all" 
+                                                x-text="c.phone" title="Chat WhatsApp"></a>
+                                            </template>
+                                            <template x-if="!c.phone">
+                                                <span class="text-sm font-medium text-gray-400">(-)</span>
+                                            </template>
                                         </td>
+
                                         <td class="px-4 py-3 text-center text-gray-600 font-medium text-sm" x-text="c.type_name || '-'"></td>
+
                                         <td class="px-4 py-3 text-center">
                                             <div class="flex justify-center gap-2">
-                                                <button @click="openDetail(c.id_client)" class="w-9 h-9 flex items-center justify-center bg-primary hover:brightness-75 text-white rounded-md shadow-sm transition-all" title="Detail & Harga"><i class="fas fa-eye"></i></button>
+                                                <button @click="openDetail(c.id_client)" class="w-9 h-9 flex items-center justify-center bg-primary hover:brightness-75 text-white rounded-md shadow-sm transition-all" title="Detail Pelanggan"><i class="fas fa-eye"></i></button>
                                                 <button @click="openEditClient(c)" class="w-9 h-9 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors" title="Edit"><i class="fas fa-pen"></i></button>
                                                 <button @click="askDeleteClient(c)" class="w-9 h-9 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors" title="Hapus"><i class="fas fa-trash"></i></button>
                                             </div>
                                         </td>
+                                        
                                     </tr>
                                 </template>
                             </tbody>
@@ -161,23 +205,31 @@ Manajemen Pelanggan
                                     <div class="absolute top-0 left-0 bg-primary/10 text-primary text-[10px] font-bold px-2 py-1 rounded-br-lg" x-text="'#' + (index + 1 + (currentPage - 1) * itemsPerPage)"></div>
                                     
                                     <div class="flex justify-between items-start mt-1.5 mb-2.5">
-                                        <div class="flex flex-col pr-2">
-                                            <span class="text-[13px] md:text-sm font-bold text-gray-900 leading-tight" x-text="c.name"></span>
-                                            <div class="flex items-center text-[10px] text-gray-500 mt-0.5">
-                                                <i class="fas fa-building mr-1 text-gray-400"></i>
-                                                <span class="truncate max-w-[150px]" x-text="c.business_name || '-'"></span>
-                                            </div>
+                                    <div class="flex flex-col pr-2 min-w-0 flex-1">
+                                        <div class="text-[13px] sm:text-sm font-bold text-gray-900 leading-tight">
+                                            <span class="truncate" x-text="c.business_name || '-'"></span>
                                         </div>
+                                        
+                                        <div class="flex items-center text-[11px] mt-1 leading-none">
+                                            <i class="fas fa-user mr-1.5 text-gray-400 text-[9px] shrink-0"></i>
+                                            <span class="truncate font-medium" 
+                                                :class="c.name ? 'text-gray-600' : 'text-gray-400'" 
+                                                x-text="c.name || '(-)'"></span>
+                                        </div>
+                                    </div>
                                         <span class="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-600 whitespace-nowrap" x-text="c.type_name || 'Umum'"></span>
                                     </div>
 
                                     <div class="flex justify-between items-center pt-2.5 border-t border-gray-50 mt-1">
-                                    <a x-show="c.phone" :href="'https://wa.me/' + (c.phone ? c.phone.replace(/[^0-9]/g, '') : '')" target="_blank" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 text-[10px] font-bold transition-colors">
-                                        <i class="fab fa-whatsapp text-xs"></i> Chat WA
-                                    </a>
-                                    <span x-show="!c.phone" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-50 text-gray-400 text-[10px] font-bold">
-                                        <i class="fas fa-phone-slash text-xs"></i> No WA
-                                    </span>
+                                        
+                                    <template x-if="c.phone">
+                                        <a :href="'https://wa.me/' + c.phone.replace(/[^0-9]/g, '')" target="_blank" 
+                                        class="text-xs font-bold text-emerald-600 hover:underline transition-all" 
+                                        x-text="c.phone" title="Chat WhatsApp"></a>
+                                    </template>
+                                    <template x-if="!c.phone">
+                                        <span class="text-xs font-medium text-gray-600">(-)</span>
+                                    </template>
                                         
                                         <div class="flex gap-2">
                                             <button @click="openDetail(c.id_client)" class="w-7 h-7 flex items-center justify-center bg-primary text-white rounded-md shadow-sm active:bg-primary/80"><i class="fas fa-eye text-[10px]"></i></button>
@@ -345,138 +397,114 @@ Manajemen Pelanggan
             </div>
         </div>
 
-        <div class="w-full lg:w-1/3 flex flex-col space-y-2 min-w-0">
-            <div class="flex justify-between items-center h-[36px]">
-                <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
-                    <i class="fas fa-tags text-lg text-primary mr-2"></i> 
-                    <span x-text="showTypeTrash ? 'Sampah Tipe' : 'Daftar Tipe Client'"></span>
-                </h1>
-                <div class="flex items-center gap-2">
-                    <button @click="toggleTrashTypes()" :class="showTypeTrash ? 'bg-red-50 text-red-600' : 'text-primary hover:bg-gray-100'" class="w-9 h-9 flex items-center justify-center rounded-md transition-colors" title="Sampah Tipe">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                    <button @click="openAddType()" class="w-9 h-9 flex items-center justify-center text-primary hover:bg-gray-100 rounded-md transition-colors" title="Tambah Tipe">
-                        <i class="fas fa-plus"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-lg shadow-md overflow-hidden mt-4 border border-gray-100 relative">
+        <div x-show="openManageTypeModal" style="display: none; z-index: 9995;" class="fixed inset-0 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="openManageTypeModal = false"></div>
+        
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div x-show="openManageTypeModal"
+                 x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 scale-95 translate-y-4"
+                 class="relative w-full max-w-2xl transform overflow-hidden rounded-xl bg-gray-50 text-left shadow-2xl transition-all border border-gray-100 flex flex-col max-h-[85vh]">
                 
-                <div x-show="!showTypeTrash">
-                <table class="w-full min-w-max font-sans">
-                        <thead class="bg-primary text-white sticky top-0 z-10 text-[10px] md:text-xs uppercase">
-                            <tr>
-                                <th class="px-4 py-2.5 md:py-3 text-left font-bold tracking-wide">Nama Tipe</th>
-                                <th class="px-4 py-2.5 md:py-3 text-center w-20 font-bold tracking-wide">Aksi</th>
-                            </tr>
-                        </thead>
-                        
-                        <tbody x-show="isLoadingType" class="bg-white divide-y divide-gray-100 text-xs">
-                            <template x-for="i in 3"><tr class="animate-pulse"><td class="px-4 py-4" colspan="2"><div class="h-4 bg-gray-200 rounded w-full"></div></td></tr></template>
-                        </tbody>
-                        
-                        <tbody x-show="!isLoadingType" class="divide-y divide-gray-100 bg-white text-[11px] md:text-sm">
-                            <template x-if="types.length === 0">
-                                <tr>
-                                    <td colspan="2" class="text-center py-10">
-                                        <div class="flex flex-col items-center justify-center">
-                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-24 md:w-32 h-auto mb-3 opacity-90 hover:scale-105 transition-transform duration-300">
-                                            <h4 class="text-gray-700 font-bold text-sm md:text-base mb-1">Tipe Kosong!</h4>
-                                            <p class="text-gray-500 font-medium text-[10px] md:text-xs text-center">Belum ada tipe yang ditambahkan.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                            
-                            <template x-for="t in types" :key="t.id">
-                                <tr class="hover:bg-gray-50 transition duration-150">
-                                    <td class="px-4 py-2.5 md:py-3 font-semibold text-gray-700" x-text="t.type_name"></td>
-                                    <td class="px-4 py-2.5 md:py-3 text-center">
-                                        <div class="flex justify-center gap-1.5 md:gap-2">
-                                            <button @click="openEditType(t)" class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen text-[10px] md:text-xs"></i></button>
-                                            <button @click="askDeleteType(t)" class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-trash text-[10px] md:text-xs"></i></button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div x-show="showTypeTrash" style="display: none;" class="w-full">
-                    
-                    <div class="px-4 py-3 flex items-center justify-between border-b"
-                        :class="selectedTypeIds.length > 0 ? 'bg-red-50/70 border-red-100' : 'bg-rose-50/30 border-rose-50'">
-                        
-                        <div class="flex items-center gap-2">
-                            <input type="checkbox" @click="toggleAllTypes()" :checked="types.length > 0 && selectedTypeIds.length === types.length" 
-                                class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer accent-white bg-white">
-                            <span class="text-xs font-bold text-gray-700">
-                                <span x-text="selectedTypeIds.length"></span> dipilih
-                            </span>
-                        </div>
-                        
-                        <div x-show="selectedTypeIds.length > 0" class="flex items-center gap-3" x-transition>
-                            <button @click="bulkAction('type', 'restore')" class="text-green-600 hover:text-green-800 text-xs font-bold flex items-center gap-1 transition-colors" title="Pulihkan">
-                                <i class="fas fa-undo"></i>
-                            </button>
-                            <button @click="bulkAction('type', 'delete')" class="text-red-600 hover:text-red-800 text-xs font-bold flex items-center gap-1 transition-colors" title="Hapus Permanen">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto w-full">
-                        <table class="w-full min-w-max text-sm font-sans">
-                            <thead class="bg-gray-50 text-gray-700">
-                                <tr>
-                                    <th class="px-3 py-3 w-10 border-b border-gray-200"></th>
-                                    <th class="px-3 py-3 text-left font-bold border-b border-gray-200">Nama Tipe</th>
-                                    <th class="px-3 py-3 text-center font-bold border-b border-gray-200">Dihapus</th>
-                                    <th class="px-3 py-3 text-center font-bold border-b border-gray-200">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody x-show="isLoadingType" class="bg-white divide-y divide-gray-100">
-                                <tr><td colspan="4" class="text-center py-6 text-gray-400 text-xs">Memuat data sampah...</td></tr>
-                            </tbody>
-                            <tbody x-show="!isLoadingType" class="divide-y divide-gray-100 bg-white">
-                                <template x-if="types.length === 0">
-                                    <tr>
-                                        <td colspan="4" class="text-center py-10">
-                                            <div class="flex flex-col items-center justify-center">
-                                                <i class="fas fa-trash-restore text-3xl text-gray-300 mb-2"></i>
-                                                <p class="text-gray-500 font-medium text-xs">Sampah tipe kosong.</p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </template>
-
-                                <template x-for="t in types" :key="t.id">
-                                    <tr class="hover:bg-gray-50 transition duration-150 group">
-                                        <td class="px-3 py-3 text-center">
-                                            <input type="checkbox" :value="t.id" x-model="selectedTypeIds" class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer">
-                                        </td>
-                                        <td class="px-3 py-3 font-semibold text-gray-800" x-text="t.type_name"></td>
-                                        
-                                        <td class="px-3 py-3 text-center text-gray-500 text-[11px]">
-                                            <span x-text="t.deleted_at ? new Date(t.deleted_at).toLocaleString('id-ID', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}).replace(/\./g, ':') : '-'"></span>
-                                        </td>
-                                        
-                                        <td class="px-3 py-3 text-center">
-                                            <div class="flex justify-center gap-2">
-                                                <button @click="askRestoreType(t)" class="text-green-600 hover:text-green-800 transition-colors text-base" title="Pulihkan"><i class="fas fa-undo"></i></button>
-                                                <button @click="askForceDeleteType(t)" class="text-red-500 hover:text-red-700 transition-colors text-base" title="Hapus Permanen"><i class="fas fa-trash-alt"></i></button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
+                 <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-white shrink-0">
+                    <h3 class="font-bold text-lg text-gray-800 flex items-center">
+                        <i class="fas fa-tags text-primary mr-2"></i> 
+                        <span x-text="showTypeTrash ? 'Sampah Tipe' : 'Daftar Tipe'"></span>
+                    </h3>
+                    <div class="flex items-center gap-2">
+                        <button @click="toggleTrashTypes()" :class="showTypeTrash ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-white border border-gray-200 text-gray-500 hover:text-primary hover:bg-gray-50'" class="w-8 h-8 flex items-center justify-center rounded-md transition-colors shadow-sm" title="Sampah Tipe">
+                            <i class="fas fa-trash-alt text-sm"></i>
+                        </button>
+                        <div class="w-px h-6 bg-gray-200 mx-1"></div>
+                        <button @click="openManageTypeModal = false" class="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-all">
+                            <i class="fas fa-times text-lg"></i>
+                        </button>
                     </div>
                 </div>
 
+                <div class="p-5 overflow-y-auto w-full no-scrollbar">
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-100 relative overflow-hidden w-full">
+                        
+                        <div x-show="!showTypeTrash">
+                            <div class="overflow-x-auto w-full">
+                                <table class="w-full min-w-max font-sans">
+                                    <thead class="bg-gray-50 text-gray-700 text-xs uppercase border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left font-bold tracking-wide">Nama Tipe</th>
+                                            <th class="px-4 py-3 text-center w-24 font-bold tracking-wide">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody x-show="!isLoadingType" class="divide-y divide-gray-100 bg-white text-sm">
+                                        <template x-if="types.length === 0">
+                                            <tr>
+                                                <td colspan="2" class="text-center py-8">
+                                                    <div class="flex flex-col items-center justify-center">
+                                                        <h4 class="text-gray-500 font-bold text-sm mb-1">Belum ada tipe ditambahkan</h4>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                        <template x-for="t in types" :key="t.id">
+                                            <tr class="hover:bg-gray-50 transition duration-150">
+                                                <td class="px-4 py-3 font-semibold text-gray-700" x-text="t.type_name"></td>
+                                                <td class="px-4 py-3 text-center">
+                                                    <div class="flex justify-center gap-2">
+                                                        <button @click="openEditType(t)" class="w-8 h-8 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm"><i class="fas fa-pen text-xs"></i></button>
+                                                        <button @click="askDeleteType(t)" class="w-8 h-8 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm"><i class="fas fa-trash text-xs"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div x-show="showTypeTrash" style="display: none;" class="w-full">
+                            <div class="px-4 py-3 flex items-center justify-between border-b bg-rose-50/30 border-rose-50">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-gray-700">Pilih Data Sampah</span>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto w-full">
+                                <table class="w-full min-w-max font-sans">
+                                    <thead class="bg-gray-50 text-gray-700 text-xs uppercase border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left font-bold">Tipe Pelanggan</th>
+                                            <th class="px-4 py-3 text-center font-bold w-20">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody x-show="!isLoadingType" class="divide-y divide-gray-100 bg-white text-sm">
+                                        <template x-if="types.length === 0">
+                                            <tr>
+                                                <td colspan="2" class="text-center py-8">
+                                                    <p class="text-gray-500 font-medium text-xs">Sampah tipe kosong.</p>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                        <template x-for="t in types" :key="t.id">
+                                            <tr class="hover:bg-gray-50 transition duration-150 group">
+                                                <td class="px-4 py-3 font-semibold text-gray-800" x-text="t.type_name"></td>
+                                                <td class="px-4 py-3 text-center">
+                                                    <div class="flex justify-center gap-2">
+                                                        <button @click="askRestoreType(t)" class="w-7 h-7 flex items-center justify-center bg-green-50 text-green-600 rounded shadow-sm"><i class="fas fa-undo text-xs"></i></button>
+                                                        <button @click="askForceDeleteType(t)" class="w-7 h-7 flex items-center justify-center bg-red-50 text-red-500 rounded shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
             </div>
+        </div>
+    </div>
 
     <div x-show="openClientModal" style="display: none;" class="fixed inset-0 z-[100] overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex min-h-screen items-center justify-center p-4 text-center sm:p-0">
@@ -496,40 +524,60 @@ Manajemen Pelanggan
                         <input type="hidden" x-model="formClient.id_client">
                         
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Nama PIC <span class="text-red-500">*</span></label>
-                            <input type="text" x-model="formClient.name" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm py-1.5 px-3 border transition-colors" placeholder="Nama orang yang dihubungi">
-                        </div>
-                        
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Usaha (Opsional)</label>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                Nama Usaha <span class="text-red-500 font-bold">*</span>
+                            </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-gray-400"><i class="fas fa-building text-xs"></i></span>
-                                <input type="text" x-model="formClient.business_name" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm py-1.5 pl-8 border transition-colors" placeholder="Contoh: Villa Angker">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-gray-400">
+                                    <i class="fas fa-building text-xs"></i>
+                                </span>
+                                <input type="text" x-model="formClient.business_name" 
+                                       class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm py-1.5 pl-8 border transition-colors" 
+                                       placeholder="Contoh: Villa Angker / Hotel Merdeka" required>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                Nama PIC <span class="text-gray-400 font-normal text-[11px]">(Opsional)</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-gray-400">
+                                    <i class="fas fa-user text-xs"></i>
+                                </span>
+                                <input type="text" x-model="formClient.name" 
+                                       class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm py-1.5 pl-8 border transition-colors" 
+                                       placeholder="Nama orang yang bisa dihubungi">
                             </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-gray-700 mb-1">WhatsApp</label>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                    WhatsApp <span class="text-gray-400 font-normal text-[11px]">(Opsional)</span>
+                                </label>
                                 <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-gray-400"><i class="fab fa-whatsapp text-xs"></i></span>
-                                    <input type="text" x-model="formClient.phone" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm py-1.5 pl-8 border transition-colors" placeholder="081xxxxx">
+                                    <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-gray-400">
+                                        <i class="fab fa-whatsapp text-xs"></i>
+                                    </span>
+                                    <input type="text" x-model="formClient.phone" 
+                                           class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm py-1.5 pl-8 border transition-colors" 
+                                           placeholder="081xxxxx">
                                 </div>
                             </div>
                             
                             <div>
-                                <label class="block text-xs font-semibold text-gray-700 mb-1">Tipe</label>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                    Tipe <span class="text-red-500 font-bold">*</span>
+                                </label>
                                 <div class="relative" x-data="{ openDropdown: false }" @click.outside="openDropdown = false">
-                                    
                                     <button type="button" @click="openDropdown = !openDropdown" 
                                             class="w-full bg-white border border-gray-300 rounded-lg shadow-sm pl-2.5 pr-7 py-1.5 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-sm transition-colors h-[34px]"
                                             :class="openDropdown ? 'ring-1 ring-primary border-primary' : ''">
-                                        
                                         <span class="block truncate text-xs sm:text-sm mt-0.5" 
-                                              x-text="formClient.client_type_id ? (types.find(t => t.id == formClient.client_type_id)?.type_name || '- Pilih -') : '- Pilih -'"
-                                              :class="!formClient.client_type_id ? 'text-gray-500' : 'text-gray-900 font-bold'">
+                                              x-text="formClient.client_type_id ? (types.find(t => t.id == formClient.client_type_id)?.type_name || '- Pilih Tipe -') : '- Pilih Tipe -'"
+                                              :class="!formClient.client_type_id ? 'text-gray-400' : 'text-gray-900 font-bold'">
                                         </span>
-                                        
                                         <span class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-gray-400">
                                             <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" :class="openDropdown ? 'rotate-180 text-primary' : ''"></i>
                                         </span>
@@ -545,39 +593,39 @@ Manajemen Pelanggan
                                          class="absolute z-50 mt-1 w-full bg-white shadow-lg max-h-60 rounded-lg py-1 text-sm ring-1 ring-black ring-opacity-5 overflow-auto border border-gray-100"
                                          style="display: none;">
                                         
-                                        <div @click="formClient.client_type_id = ''; openDropdown = false"
-                                             class="cursor-pointer select-none relative py-2 pl-3 pr-8 hover:bg-primary/5 hover:text-primary transition-colors text-gray-500 group">
-                                            <span class="block truncate font-medium text-xs group-hover:translate-x-1 transition-transform">- Tanpa Tipe -</span>
-                                        </div>
-
                                         <template x-for="t in types" :key="t.id">
                                             <div @click="formClient.client_type_id = t.id; openDropdown = false"
                                                  class="cursor-pointer select-none relative py-2 pl-3 pr-8 hover:bg-primary/5 transition-colors group"
                                                  :class="formClient.client_type_id == t.id ? 'bg-primary/5 text-primary' : 'text-gray-700'">
-                                                
                                                 <span class="block truncate text-xs group-hover:translate-x-1 transition-transform" 
                                                       :class="formClient.client_type_id == t.id ? 'font-bold' : 'font-medium'"
                                                       x-text="t.type_name"></span>
-                                                
                                                 <span x-show="formClient.client_type_id == t.id" class="absolute inset-y-0 right-0 flex items-center pr-3 text-primary">
                                                     <i class="fas fa-check text-xs"></i>
                                                 </span>
                                             </div>
                                         </template>
                                     </div>
-
                                 </div>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Alamat Lengkap</label>
-                            <textarea x-model="formClient.address" rows="2" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm border py-1.5 px-2.5 transition-colors" placeholder="Jl. Raya Kampus Unud..."></textarea>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                Alamat Lengkap <span class="text-gray-400 font-normal text-[11px]">(Opsional)</span>
+                            </label>
+                            <textarea x-model="formClient.address" rows="2" 
+                                      class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm border py-1.5 px-2.5 transition-colors" 
+                                      placeholder="Jl. Raya Kuta No. XX..."></textarea>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Catatan</label>
-                            <textarea x-model="formClient.notes" rows="2" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm border py-1.5 px-2.5 bg-yellow-50/50 transition-colors" placeholder="Preferensi khusus..."></textarea>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                Catatan <span class="text-gray-400 font-normal text-[11px]">(Opsional)</span>
+                            </label>
+                            <textarea x-model="formClient.notes" rows="2" 
+                                      class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary text-sm border py-1.5 px-2.5 bg-yellow-50/30 transition-colors" 
+                                      placeholder="Catatan tambahan mengenai klien ini..."></textarea>
                         </div>
                     </div>
                 </div>

@@ -26,6 +26,13 @@ document.addEventListener('alpine:init', () => {
         activeInvoiceId: null,
         previewOrderData: null,
 
+        isDownloadingSingle: false,
+        isDownloadingRecap: false,
+
+        showRecapModal: false,
+        recapOption: 'all',
+        recapTarget: { clientId: '', startDate: '', endDate: '' },
+
         // STATE TOAST
         toast: {
             show: false,
@@ -50,6 +57,9 @@ document.addEventListener('alpine:init', () => {
             id: null,
             invoice: ''
         },
+
+        showLunasModal: false,
+        lunasTarget: { clientId: '', startDate: '', endDate: '' },
 
         // =====================================================================
         // 2. INIT & UTILS
@@ -136,6 +146,51 @@ document.addEventListener('alpine:init', () => {
         // =====================================================================
         // 4. LOGIKA STATUS UPDATE
         // =====================================================================
+
+        // Buka Pop-up Konfirmasi Lunas
+        openLunasModal(clientId, startDate, endDate) {
+            if (!clientId) return;
+            this.lunasTarget = { clientId, startDate, endDate };
+            this.showLunasModal = true;
+        },
+
+        // Eksekusi API Pelunasan
+        async executeLunasSemua() {
+            this.isLoading = true;
+
+            try {
+                const response = await fetch('/admin/order/lunasSemua', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        client_id: this.lunasTarget.clientId,
+                        start_date: this.lunasTarget.startDate,
+                        end_date: this.lunasTarget.endDate
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    this.showLunasModal = false; // Tutup pop-up
+                    await this.applyFilter(); // Refresh tabel otomatis
+                    
+                    // Kita pakai Toast bawaan lu, bukan SweetAlert lagi!
+                    this.showToast(result.message, 'success');
+                } else {
+                    this.showToast(result.message || 'Gagal melunaskan tagihan', 'error');
+                }
+            } catch (error) {
+                console.error(error);
+                this.showToast('Terjadi kesalahan koneksi', 'error');
+            } finally {
+                this.isLoading = false;
+            }
+        },
+        
         openStatusModal(id, type, currentStatus) {
             this.statusForm.id = id;
             this.statusForm.type = type;
@@ -251,18 +306,11 @@ document.addEventListener('alpine:init', () => {
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(html, 'text/html');
 
-                // 1. UPDATE TABEL PC
-                const newBody = doc.getElementById('order-tbody');
-                const currentBody = document.getElementById('order-tbody');
-                if (newBody && currentBody) {
-                    currentBody.innerHTML = newBody.innerHTML;
-                }
-
-                // 2. UPDATE KARTU MOBILE (INI TAMBAHANNYA!)
-                const newMobileBody = doc.getElementById('order-mobile-list');
-                const currentMobileBody = document.getElementById('order-mobile-list');
-                if (newMobileBody && currentMobileBody) {
-                    currentMobileBody.innerHTML = newMobileBody.innerHTML;
+                // 1. UPDATE GRID KOTAK CLIENT (UI BARU POIN 2)
+                const newContainer = doc.getElementById('order-list-container');
+                const currentContainer = document.getElementById('order-list-container');
+                if (newContainer && currentContainer) {
+                    currentContainer.innerHTML = newContainer.innerHTML;
                 }
 
                 // 3. UPDATE PAGINATION
@@ -331,34 +379,91 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        // --- FUNGSI SHARE WHATSAPP (ENGLISH VERSION) ---
-        shareInvoice(order) {
-            // 1. Validasi Nomor HP
-            let phone = order.phone; 
+       // Fungsi Unduh Invoice Tunggal yang Ngebut & Rapi
+       async downloadSinglePdf() {
+        if (this.isDownloadingSingle || !this.activeInvoiceId) return;
+        this.isDownloadingSingle = true;
+        this.showToast('Menyiapkan PDF, harap tunggu...', 'success');
+
+        try {
+            // SUNTIKAN CSS KHUSUS PRINT
+            const printStyle = `<style>
+                body { margin: 0 !important; padding: 0 !important; background: white !important; }
+                .invoice-box {
+                    width: 100% !important;
+                    min-height: auto !important; /* Cegah halaman kedua kosong */
+                    box-shadow: none !important;
+                    margin: 0 !important;
+                    padding: 10mm 15mm !important; /* Jarak aman tepi kertas */
+                }
+            </style>`;
+            const finalHtml = printStyle + this.invoiceHtml;
+
+            const opt = {
+                margin:       0,
+                filename:     `Invoice_${this.previewOrderData.no_order}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                // Hapus windowWidth agar canvas menyesuaikan lebar konten 100%
+                html2canvas:  { scale: 2, useCORS: true }, 
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            await html2pdf().set(opt).from(finalHtml).save();
+            this.showToast('Invoice berhasil diunduh!', 'success');
+        } catch (error) {
+            console.error(error);
+            this.showToast('Gagal mengunduh PDF', 'error');
+        } finally {
+            this.isDownloadingSingle = false;
+        }
+    },
+
+    // Buka Pop-up Modal Rekap
+    openRecapModal(clientId, startDate, endDate) {
+        this.recapTarget = { clientId, startDate, endDate };
+        this.recapOption = 'all'; // Set opsi default ke Semua
+        this.showRecapModal = true;
+    },
+
+    // Eksekusi Download Berdasarkan Pilihan Modal
+    async executeDownloadRecap() {
+        if (this.isDownloadingRecap) return;
+        this.isDownloadingRecap = true;
+        this.showToast('Menyiapkan Rekap PDF, harap tunggu...', 'success');
+
+        const { clientId, startDate, endDate } = this.recapTarget;
+
+        try {
+            // MENGIRIM PARAMETER STATUS BAYAR KE SERVER (recapOption)
+            const url = `/admin/order/recapInvoice?client_id=${clientId}&start_date=${startDate}&end_date=${endDate}&html_only=true&status_bayar=${this.recapOption}`;
+            const response = await fetch(url);
+            const htmlString = await response.text();
+
+            const printStyle = `<style>
+                body { margin: 0 !important; padding: 0 !important; background: white !important; }
+                .invoice-box { width: 100% !important; min-height: auto !important; box-shadow: none !important; margin: 0 !important; padding: 10mm 15mm !important; }
+            </style>`;
+            const finalHtml = printStyle + htmlString;
+
+            const opt = {
+                margin:       0,
+                filename:     `Rekap_Invoice_${this.recapOption}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true }, 
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            await html2pdf().set(opt).from(finalHtml).save();
             
-            if (!phone) {
-                this.showToast('Nomor HP pelanggan tidak tersedia', 'error');
-                return;
-            }
-
-            // 2. Format Nomor ke 62...
-            phone = phone.replace(/\D/g, ''); 
-            if (phone.startsWith('0')) {
-                phone = '62' + phone.substring(1);
-            }
-
-            // 3. Link Download PDF
-            const pdfLink = `${window.location.origin}/admin/order/pdf/${order.id}`;
-
-            // 4. Pesan dalam Bahasa Inggris
-            // \n adalah kode untuk baris baru (Enter)
-            const message = `Hello ${order.pic_name},\n\nHere is your Invoice *#${order.no_order}* from Bali Coconut Art.\n\nPlease click the link below to download the PDF file:\n${pdfLink}\n\nThank you for your business!`;
-
-            // 5. Buka WhatsApp
-            const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-            window.open(url, '_blank');
-        },
-
+            this.showToast('Rekap Invoice berhasil diunduh!', 'success');
+            this.showRecapModal = false; // Tutup pop-up setelah sukses
+        } catch (error) {
+            console.error(error);
+            this.showToast('Gagal mengunduh Rekap PDF', 'error');
+        } finally {
+            this.isDownloadingRecap = false;
+        }
+    },
         closeInvoiceModal() {
             this.showInvoiceModal = false;
             this.activeInvoiceId = null;

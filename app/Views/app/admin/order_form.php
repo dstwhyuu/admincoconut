@@ -7,10 +7,20 @@
 <?= $this->section('content') ?>
 
 <?php
+// Buat keranjang kosong untuk nampung semua ID
+$umumIds = []; 
+foreach($clients as $c) {
+    // Kalau nomornya 0, masukkan ID-nya ke dalam keranjang
+    if(trim($c['phone']) == '0') { 
+        $umumIds[] = $c['id_client'];
+    }
+    // Tidak ada lagi perintah 'break;' di sini
+}
 $jsConfig = [
     'mode'         => $mode ?? 'create',
     'orderId'      => $order['id'] ?? null,
     'client_id'    => $order['client_id'] ?? '',
+    'umumIds'      => $umumIds,
     'type'         => $order['order_type'] ?? 'reguler',
     'date'         => isset($order['tgl_order']) ? $order['tgl_order'] : date('Y-m-d'),
     'notes'        => $order['catatan'] ?? '',
@@ -115,6 +125,23 @@ $jsConfig = [
                                 <input type="text" x-model="form.delivery_address" placeholder="Opsional..." class="w-full py-2 px-3 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]">
                             </div>
 
+                        </div>
+
+                        <div class="md:col-span-2 mt-2" 
+                        x-show="umumIds.includes(String(form.client_id)) || umumIds.includes(Number(form.client_id))" 
+                        x-transition:enter="transition ease-out duration-300"
+                        x-transition:enter-start="opacity-0 -translate-y-2"
+                        x-transition:enter-end="opacity-100 translate-y-0"
+                        style="display: none;">
+                            
+                            <label class="block text-[11px] font-bold text-primary uppercase tracking-wide mb-2">
+                                <i class="fas fa-user-tag mr-1"></i> Identitas Nama Pembeli.
+                            </label>
+                            <input type="text" 
+                                x-model="form.notes" 
+                                placeholder="Ketik nama pembeli di sini... (Contoh: Pak Budi Lovina)" 
+                                class="w-full py-2 px-3 bg-white border-2 border-primary/20 rounded-lg text-sm focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all h-[42px] font-bold text-primary">
+                            <p class="text-[10px] text-gray-400 mt-1 italic">*Identitas ini akan muncul di bagian 'BILL TO' pada Invoice.</p>
                         </div>
 
                     </div>
@@ -419,6 +446,8 @@ $jsConfig = [
             isSubmitting: false,
             tsInstance: null, // Menyimpan instance TomSelect Master
             deleteModal: { open: false, index: null },
+
+            umumIds: initData.umumIds || [],
             
             form: {
                 client_id: initData.client_id || '',

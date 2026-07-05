@@ -70,8 +70,8 @@ class ClientController extends BaseController
             'client_type_id' => $finalTypeId,
         ];
 
-        if (empty($data['name'])) {
-            return $this->response->setStatusCode(400)->setJSON(['message' => 'Nama PIC wajib diisi']);
+        if (empty($data['business_name'])) {
+            return $this->response->setStatusCode(400)->setJSON(['message' => 'Nama usaha wajib diisi!']);
         }
 
         try {

@@ -70,14 +70,14 @@ class ProductController extends BaseController
     {
         if (!$this->validate([
             'nama_product'        => 'required',
-            'harga_beli_supplier' => 'required|numeric',
+            'category_id'         => 'required',
             'price_regular'       => 'required|numeric',
-            'price_event'         => 'required|numeric',
-            'category_id'         => 'required', 
-            'photo'               => 'is_image[photo]|max_size[photo,5120]'
+            'harga_beli_supplier' => 'permit_empty|numeric',
+            'price_event'         => 'permit_empty|numeric',
+            'photo'               => 'permit_empty|is_image[photo]|max_size[photo,5120]'
         ])) {
             return $this->response->setStatusCode(400)->setJSON([
-                'message' => 'Validasi gagal',
+                'message' => 'Validasi gagal, pastikan nama produk dan harga reguler terisi',
                 'errors' => $this->validator->getErrors()
             ]);
         }
@@ -111,13 +111,13 @@ class ProductController extends BaseController
 
         if (!$this->validate([
             'nama_product'        => 'required',
-            'harga_beli_supplier' => 'required|numeric',
+            'category_id'         => 'required',
             'price_regular'       => 'required|numeric',
-            'price_event'         => 'required|numeric',
-            'category_id'         => 'required', 
+            'harga_beli_supplier' => 'permit_empty|numeric',
+            'price_event'         => 'permit_empty|numeric',
         ])) {
             return $this->response->setStatusCode(400)->setJSON([
-                'message' => 'Pastikan semua data wajib (termasuk harga) diisi dengan benar.',
+                'message' => 'Pastikan nama produk dan harga reguler diisi dengan benar.',
             ]);
         }
 

@@ -73,12 +73,6 @@ Manajemen Order
                             :class="currentTab === 'history' ? 'text-primary' : 'text-gray-500 hover:text-gray-700'">
                         <i class="fas fa-history text-xs md:text-base" :class="currentTab === 'history' ? 'text-primary' : 'text-gray-400'"></i>
                         <span>Riwayat</span>
-                        
-                        <?php if(isset($countHistoryUnpaid) && $countHistoryUnpaid > 0): ?>
-                            <span class="ml-1 md:ml-1.5 h-4 md:h-5 min-w-[16px] md:min-w-[20px] px-1 md:px-1.5 rounded-full bg-red-100 text-red-600 text-[9px] md:text-[10px] font-extrabold border border-red-200 flex items-center justify-center shadow-sm" title="Belum Lunas">
-                                <?= $countHistoryUnpaid ?>
-                            </span>
-                        <?php endif; ?>
                     </button>
 
                 </div>
@@ -87,7 +81,19 @@ Manajemen Order
             <div class="hidden md:flex justify-between items-center mb-4 relative z-10">
                 <h1 class="font-bold text-lg text-gray-700 flex items-center">
                     <i class="fas fa-list-alt text-lg text-primary mr-2"></i> 
-                    <span>Daftar List Order</span>
+                    <span>
+                        Daftar List Order
+                        <?php 
+                            if(!empty($activeClientId) && !empty($clients)){
+                                foreach($clients as $c){
+                                    if($c['id_client'] == $activeClientId){
+                                        echo '<span class="text-gray-400 mx-2">/</span><span class="text-primary">' . $c['business_name'] . '</span>';
+                                        break;
+                                    }
+                                }
+                            }
+                        ?>
+                    </span>
                 </h1>
             </div>
             
@@ -129,323 +135,232 @@ Manajemen Order
                     <a href="/admin/order/new" class="flex-1 md:flex-none px-3 md:px-5 py-2 md:py-2.5 bg-primary text-white text-xs md:text-sm font-bold rounded-lg shadow hover:brightness-90 transition-all flex items-center justify-center gap-1.5 md:gap-2 whitespace-nowrap">
                         <i class="fas fa-plus text-xs md:text-base"></i>
                         <span>Order Baru</span>
-                    </a>
+                    </a>        
+                    
                 </div>
-            </div>  
+                </div>
 
-            <div class="bg-white rounded-lg shadow-md overflow-hidden border border-gray-100 relative z-0">
-                <div x-show="isLoading" class="absolute inset-0 bg-white/60 z-20 flex items-center justify-center transition-opacity" style="display: none;">
+
+
+                <div class="relative z-0 w-full">                
+                    <div x-show="isLoading" class="absolute inset-0 bg-white/60 z-20 flex items-center justify-center transition-opacity" style="display: none;">
                     <div class="flex flex-col items-center">
                         <i class="fas fa-circle-notch fa-spin text-3xl text-primary"></i>
                         <span class="text-xs font-bold text-gray-500 mt-2">Memuat data...</span>
                     </div>
                 </div>
 
-                <div class="hidden md:block overflow-x-auto w-full">
-                    <table class="w-full min-w-max text-sm font-sans">
-                        <thead class="bg-primary text-white sticky top-0 z-10">
-                            <tr>
-                                <th class="px-4 py-3 text-center w-16 font-bold tracking-wide">No</th>
-                                <th class="px-4 py-3 text-left font-bold tracking-wide">Invoice Info</th>
-                                <th class="px-4 py-3 text-left font-bold tracking-wide">Pelanggan</th>
-                                <th class="px-4 py-3 text-center font-bold tracking-wide">Status</th>
-                                <th class="px-4 py-3 text-center font-bold tracking-wide">Total</th>
-                                <th class="px-4 py-3 text-center font-bold tracking-wide">Aksi</th>
-                            </tr>
-                        </thead>
+                <div id="order-list-container" class="w-full bg-transparent p-2 sm:p-0 relative z-10">
 
-                        <tbody id="order-tbody" class="divide-y divide-gray-100 bg-white">
-                        <?php if(empty($orders)): ?>
-                                <tr>
-                                    <td colspan="6" class="text-center py-16">
-                                        <div class="flex flex-col items-center justify-center">
-                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-40 md:w-48 h-auto mb-4 opacity-90 hover:scale-105 transition-transform duration-300">
-                                            <h4 class="text-gray-700 font-bold text-lg mb-1">Data Order Kosong!</h4>
-                                            <p class="text-gray-500 font-medium text-sm text-center">Belum ada order/booking yang dibuat atau ditemukan pada periode ini.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php else: ?>
-                                <?php 
-                                    $currentPage = isset($pager) ? $pager->getCurrentPage() : 1;
-                                    $no = 1 + (10 * ($currentPage - 1)); 
-                                ?>
-                                <?php foreach ($orders as $o): ?>
-
-                                    <?php 
-                                        $rowClass = "hover:bg-gray-50"; 
-                                        
-                                        // Prioritas Penagihan
-                                        if($o['status_order'] == 'selesai' && $o['status_bayar'] != 'lunas') {
-                                            $rowClass = "bg-red-50 hover:bg-red-100 border-l-4 border-l-red-500";
-                                        }
-                                    ?>
-
-                                    <tr class="<?= $rowClass ?> transition duration-150 group">
-                                        <td class="px-4 py-3 text-center text-gray-600 font-semibold"><?= $no++ ?></td>
-                                        
-                                        <td class="px-4 py-3 text-left">
-                                            <div class="flex flex-col">
-                                                <span class="font-bold text-gray-800 text-[15px]">#<?= $o['no_order'] ?></span>
-                                                <span class="text-xs text-gray-500 mt-0.5"><i class="far fa-calendar-alt mr-1"></i> <?= date('d/m/Y', strtotime($o['tgl_order'])) ?></span>
-                                            </div>
-                                        </td>
-
-                                        <td class="px-4 py-3 text-left align-middle">
-                                            <div class="font-bold text-gray-800 text-[15px]"><?= $o['business_name'] ?></div>
-                                            <div class="text-xs text-gray-500"><?= $o['pic_name'] ?></div>
-                                        </td>
-
-                                        <td class="px-4 py-3 text-center align-middle">
-                                            <div class="flex flex-col gap-2 items-center justify-center">
-                                                
-                                                <?php 
-                                                    $bgOrder = 'bg-gray-100 text-gray-600 border-gray-200';
-                                                    if($o['status_order']=='proses') $bgOrder = 'bg-blue-50 text-blue-700 border-blue-100';
-                                                    if($o['status_order']=='selesai') $bgOrder = 'bg-green-50 text-green-700 border-green-100';
-                                                    if($o['status_order']=='batal') $bgOrder = 'bg-red-50 text-red-700 border-red-100';
-                                                ?>
-                                                <button @click="openStatusModal(<?= $o['id'] ?>, 'order', '<?= $o['status_order'] ?>')" 
-                                                        class="px-3 py-1 rounded text-[10px] font-bold uppercase border hover:brightness-95 transition-all shadow-sm cursor-pointer w-24 <?= $bgOrder ?>"
-                                                        title="Ubah Status Order">
-                                                    <?= $o['status_order'] ?>
-                                                </button>
-
-                                                <?php if($o['status_order'] == 'batal'): ?>
-                                                    
-                                                    <?php if(in_array($o['status_bayar'], ['lunas', 'dp'])): ?>
-                                                        <button @click="openStatusModal(<?= $o['id'] ?>, 'payment', '<?= $o['status_bayar'] ?>')"
-                                                                class="px-3 py-1 rounded text-[10px] font-bold uppercase border hover:brightness-95 transition-all shadow-sm cursor-pointer w-24 flex items-center justify-center gap-1 bg-purple-100 text-purple-700 border-purple-200"
-                                                                title="Customer sudah bayar. Cek apakah perlu Refund?">
-                                                            <i class="fas fa-undo-alt"></i> 
-                                                            <?= $o['status_bayar'] == 'lunas' ? 'REFUND?' : 'DP (BATAL)' ?>
-                                                        </button>
-                                                    <?php else: ?>
-                                                        <span class="inline-flex items-center justify-center w-24 px-3 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed">
-                                                            -
-                                                        </span>
-                                                    <?php endif; ?>
-
-                                                <?php else: ?>
-                                                    
-                                                    <?php 
-                                                        $textBayar = ($o['status_bayar'] == 'lunas') ? 'text-green-600 bg-green-50 border-green-100' : 'text-red-500 bg-red-50 border-red-100';
-                                                        $iconBayar = ($o['status_bayar'] == 'lunas') ? 'fa-check-circle' : 'fa-clock';
-                                                        if($o['status_bayar'] == 'dp') {
-                                                            $textBayar = 'text-yellow-600 bg-yellow-50 border-yellow-100';
-                                                            $iconBayar = 'fa-file-invoice-dollar';
-                                                        }
-                                                    ?>
-                                                    <button @click="openStatusModal(<?= $o['id'] ?>, 'payment', '<?= $o['status_bayar'] ?>')" 
-                                                            class="px-3 py-1 rounded text-[10px] font-bold uppercase border hover:brightness-95 transition-all shadow-sm cursor-pointer w-24 flex items-center justify-center gap-1 <?= $textBayar ?>"
-                                                            title="Ubah Status Pembayaran">
-                                                        <i class="fas <?= $iconBayar ?>"></i> 
-                                                        <?= $o['status_bayar'] == 'belum_bayar' ? 'Belum' : ucfirst($o['status_bayar']) ?>
-                                                    </button>
-
-                                                <?php endif; ?>
-
-                                            </div>
-                                        </td>                       
-                                        
-                                        <td class="px-4 py-3 text-center text-gray-600 font-semibold text-[14px]">Rp <?= number_format($o['total_tagihan'], 0, ',', '.') ?></td>
-                                        
-                                        <td class="px-4 py-3 text-center">
-                                            <div class="flex justify-center gap-2 whitespace-nowrap">
-                                                <button type="button" @click="viewInvoice(<?= htmlspecialchars(json_encode($o), ENT_QUOTES, 'UTF-8') ?>)"
-                                                        class="w-9 h-9 flex items-center justify-center bg-primary hover:brightness-75 text-white rounded-md shadow-sm transition-all" 
-                                                        title="Lihat Invoice">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                                <a href="/admin/order/edit/<?= $o['id'] ?>" class="w-9 h-9 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors" title="Edit">
-                                                    <i class="fas fa-pen"></i>
-                                                </a>
-                                                <?php if($currentTab == 'history'): ?>
-                                                    <button type="button" @click="confirmDelete(<?= $o['id'] ?>, '<?= $o['no_order'] ?>')" class="w-9 h-9 rounded bg-red-500 text-white hover:bg-red-600 transition-colors shadow-sm flex items-center justify-center" title="Hapus Permanen">
-                                                        <i class="fas fa-trash text-xs"></i>
-                                                    </button>
-                                                <?php endif; ?>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div id="order-mobile-list" class="block md:hidden w-full bg-gray-50/30 p-3 sm:p-4 space-y-3.5">
-                    <?php if(empty($orders)): ?>
-                        <div class="text-center py-10 bg-white rounded-xl border border-gray-100 shadow-sm">
-                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-32 h-auto mx-auto mb-3 opacity-90">
-                            <h4 class="text-gray-700 font-bold text-base mb-1">Data Order Kosong!</h4>
-                            <p class="text-gray-500 font-medium text-xs">Tidak ada data di periode ini.</p>
+    <?php if(empty($activeClientId)): ?>
+        <?php if(empty($groupedOrders)): ?>
+            <div class="text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-100">
+                <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-32 md:w-40 h-auto mx-auto mb-5 opacity-80">
+                <h4 class="text-gray-800 font-extrabold text-lg mb-1">Tidak Ada Pesanan</h4>
+                <p class="text-gray-500 font-medium text-sm">Belum ada transaksi di periode ini.</p>
+            </div>
+        <?php else: ?>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <?php foreach ($groupedOrders as $group): ?>
+                    <a href="?client_id=<?= $group['client_id'] ?>&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>&tab=<?= $currentTab ?? 'active' ?>" 
+                       class="bg-white rounded-xl shadow-sm hover:shadow-md border border-gray-100 hover:border-primary/30 hover:-translate-y-1 transition-all duration-300 flex flex-col p-4 cursor-pointer group block" style="text-decoration: none;">
+                        
+                        <div class="flex justify-between items-start mb-3 gap-2">
+                            <h3 class="font-bold text-[15px] text-gray-800 leading-tight group-hover:text-primary transition-colors line-clamp-2"><?= $group['business_name'] ?></h3>
+                            <span class="shrink-0 text-[10px] font-black text-primary bg-primary/10 px-2 py-1 rounded border border-primary/20 uppercase tracking-wide">
+                                <?= count($group['orders']) ?> Order
+                            </span>
                         </div>
-                    <?php else: ?>
-                        <?php foreach ($orders as $o): ?>
+                        
+                        <p class="text-xs font-medium text-gray-500 mb-4 flex items-center">
+                            <i class="fas fa-user-tie text-gray-400 mr-2"></i> <?= $group['pic_name'] ?>
+                        </p>
+                        
+                        <div class="mt-auto pt-3 border-t border-gray-100 flex justify-between items-end">
+                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total</span>
+                            <span class="text-sm font-black text-gray-800">Rp <?= number_format($group['total_tagihan'], 0, ',', '.') ?></span>
+                        </div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+    <?php else: ?>
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 mt-2">
+            
+            <a href="?tab=<?= $currentTab ?? 'active' ?>&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>" 
+               class="text-sm font-bold text-gray-500 hover:text-primary transition-colors flex items-center gap-2 group">
+                <div class="w-7 h-7 rounded-md bg-white border border-gray-200 flex items-center justify-center group-hover:border-primary group-hover:bg-primary/5 transition-all">
+                    <i class="fas fa-arrow-left text-xs"></i>
+                </div>
+                Kembali ke Grid
+            </a>
+            
+            <div class="flex gap-2 w-full sm:w-auto">
+                <button type="button" @click="openLunasModal('<?= $activeClientId ?>', '<?= $startDate ?>', '<?= $endDate ?>')" 
+                        class="flex-1 sm:flex-none px-4 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 border border-emerald-100 shadow-sm active:scale-95">
+                    <i class="fas fa-check-double"></i> Lunas Semua
+                </button>
+                
+                <button type="button" 
+                    @click="openRecapModal('<?= $activeClientId ?>', '<?= $startDate ?>', '<?= $endDate ?>')"
+                    class="flex-1 sm:flex-none px-4 py-2 bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-primary rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm active:scale-95">
+                    <i class="fas fa-print"></i> 
+                    <span>Cetak Rekap</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
+            <div class="hidden md:block overflow-x-auto w-full">
+                <table class="w-full min-w-max text-sm font-sans">
+                    <thead class="bg-primary text-white sticky top-0 z-10">
+                        <tr>
+                            <th class="px-4 py-3 text-center w-16 font-bold tracking-wide">No</th>
+                            <th class="px-4 py-3 text-left font-bold tracking-wide">Invoice Info</th>
+                            <th class="px-4 py-3 text-center font-bold tracking-wide">Status Order</th>
+                            <th class="px-4 py-3 text-center font-bold tracking-wide">Status Pembayaran</th>
+                            <th class="px-4 py-3 text-right font-bold tracking-wide">Total</th>
+                            <th class="px-4 py-3 text-center font-bold tracking-wide">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="order-tbody" class="divide-y divide-gray-100 bg-white">
+                        <?php 
+                        $no = 1; 
+                        foreach ($orders as $o): 
+                            // Styling Status
+                            $bgOrder = 'bg-gray-100 text-gray-600';
+                            if($o['status_order']=='proses') $bgOrder = 'bg-blue-50 text-blue-700 border border-blue-200';
+                            if($o['status_order']=='selesai') $bgOrder = 'bg-green-50 text-green-700 border border-green-200';
                             
-                            <?php 
-                                $cardClass = "border-gray-100"; 
-                                $isPriority = false;
-                                if($o['status_order'] == 'selesai' && $o['status_bayar'] != 'lunas') {
-                                    $cardClass = "border-red-300 shadow-red-100/50 bg-red-50/20";
-                                    $isPriority = true;
-                                }
-                                
-                                $bgOrder = 'bg-gray-100 text-gray-600 border-gray-200';
-                                if($o['status_order']=='proses') $bgOrder = 'bg-blue-50 text-blue-700 border-blue-100';
-                                if($o['status_order']=='selesai') $bgOrder = 'bg-green-50 text-green-700 border-green-100';
-                                if($o['status_order']=='batal') $bgOrder = 'bg-red-50 text-red-700 border-red-100';
-
-                                $textBayar = ($o['status_bayar'] == 'lunas') ? 'text-green-600 bg-green-50 border-green-100' : 'text-red-500 bg-red-50 border-red-100';
-                                $iconBayar = ($o['status_bayar'] == 'lunas') ? 'fa-check-circle' : 'fa-clock';
-                                if($o['status_bayar'] == 'dp') {
-                                    $textBayar = 'text-yellow-600 bg-yellow-50 border-yellow-100';
-                                    $iconBayar = 'fa-file-invoice-dollar';
-                                }
-                            ?>
-
-<div class="bg-white rounded-xl shadow-sm border <?= $cardClass ?> p-3.5 relative transition-all active:scale-[0.98]">
-                                
-                                <?php if($isPriority): ?>
-                                    <div class="absolute top-0 right-0 bg-red-500 text-white text-[9px] font-bold px-2.5 py-1 rounded-bl-lg rounded-tr-xl tracking-wider uppercase shadow-sm z-10">
-                                        <i class="fas fa-exclamation-circle mr-1"></i>Tagihan
+                            $textBayar = ($o['status_bayar'] == 'lunas') ? 'text-green-600 bg-green-50 border border-green-200' : 'text-red-500 bg-red-50 border border-red-200';
+                            if($o['status_bayar'] == 'dp') $textBayar = 'text-yellow-600 bg-yellow-50 border border-yellow-200';
+                        ?>
+                        <tr class="hover:bg-gray-50 transition duration-150">
+                            <td class="px-4 py-3 text-center text-gray-600 font-semibold"><?= $no++ ?></td>
+                            <td class="px-4 py-3 text-left">
+                                <div class="font-bold text-gray-800 text-[15px]">#<?= $o['no_order'] ?></div>
+                                <div class="text-xs text-gray-500 mt-0.5"><i class="far fa-calendar-alt mr-1"></i> <?= date('d/m/Y', strtotime($o['tgl_order'])) ?></div>
+                                <?php if(!empty($o['catatan'])): ?>
+                                    <div class="mt-1.5 p-1.5 bg-gray-50 border-l-2 border-primary/30 rounded text-[11px] text-gray-600 italic leading-snug break-words max-w-[200px]">
+                                        <i class="fas fa-info-circle text-primary/50 mr-1"></i> <?= htmlspecialchars($o['catatan']) ?>
                                     </div>
                                 <?php endif; ?>
-
-                                <div class="flex justify-between items-center mb-3 gap-2">
-                                    <span class="font-extrabold text-gray-900 text-[13px] sm:text-sm truncate">#<?= $o['no_order'] ?></span>
-                                    
-                                    <span class="text-[10px] text-gray-500 font-bold bg-gray-100 px-2 py-1 rounded whitespace-nowrap shrink-0 <?= $isPriority ? 'mr-16' : '' ?>">
-                                        <i class="far fa-calendar-alt mr-1"></i> <?= date('d M Y', strtotime($o['tgl_order'])) ?>
-                                    </span>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <button @click="openStatusModal(<?= $o['id'] ?>, 'order', '<?= $o['status_order'] ?>')" class="px-3 py-1 rounded text-[10px] font-bold uppercase hover:brightness-95 transition-all shadow-sm w-24 <?= $bgOrder ?>">
+                                    <?= $o['status_order'] ?>
+                                </button>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <button @click="openStatusModal(<?= $o['id'] ?>, 'payment', '<?= $o['status_bayar'] ?>')" class="px-3 py-1 rounded text-[10px] font-bold uppercase hover:brightness-95 transition-all shadow-sm w-24 <?= $textBayar ?>">
+                                    <?= str_replace('_', ' ', $o['status_bayar']) ?>
+                                </button>
+                            </td>
+                            <td class="px-4 py-3 text-right text-gray-800 font-bold text-[14px]">Rp <?= number_format($o['total_tagihan'], 0, ',', '.') ?></td>
+                            <td class="px-4 py-3 text-center">
+                                <div class="flex justify-center gap-2">
+                                    <button type="button" @click="viewInvoice(<?= htmlspecialchars(json_encode($o), ENT_QUOTES, 'UTF-8') ?>)" class="w-8 h-8 flex items-center justify-center bg-primary text-white rounded-md shadow-sm transition-all"><i class="fas fa-eye"></i></button>
+                                    <a href="/admin/order/edit/<?= $o['id'] ?>" class="w-8 h-8 flex items-center justify-center bg-yellow-500 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen"></i></a>
                                 </div>
-
-                                <div class="mb-3.5">
-                                    <div class="font-bold text-gray-800 text-sm leading-tight mb-0.5"><?= $o['business_name'] ?></div>
-                                    <div class="text-[11px] text-gray-500 flex items-center"><i class="fas fa-user mr-1.5 text-gray-400"></i><?= $o['pic_name'] ?></div>
-                                </div>
-
-                                <div class="flex gap-2 mb-3">
-                                    <button @click="openStatusModal(<?= $o['id'] ?>, 'order', '<?= $o['status_order'] ?>')" 
-                                            class="flex-1 px-1 py-1.5 rounded-lg text-[9px] font-bold uppercase border hover:brightness-95 transition-all shadow-sm flex justify-center items-center gap-1.5 <?= $bgOrder ?>">
-                                        <i class="fas fa-clipboard-check"></i> <?= $o['status_order'] ?>
-                                    </button>
-
-                                    <?php if($o['status_order'] == 'batal'): ?>
-                                        <?php if(in_array($o['status_bayar'], ['lunas', 'dp'])): ?>
-                                            <button @click="openStatusModal(<?= $o['id'] ?>, 'payment', '<?= $o['status_bayar'] ?>')"
-                                                    class="flex-1 px-1 py-1.5 rounded-lg text-[9px] font-bold uppercase border hover:brightness-95 transition-all shadow-sm flex justify-center items-center gap-1 bg-purple-100 text-purple-700 border-purple-200">
-                                                <i class="fas fa-undo-alt"></i> <?= $o['status_bayar'] == 'lunas' ? 'REFUND?' : 'DP (BATAL)' ?>
-                                            </button>
-                                        <?php else: ?>
-                                            <div class="flex-1 px-1 py-1.5 rounded-lg text-[9px] font-bold uppercase border bg-gray-50 text-gray-400 border-gray-100 flex justify-center items-center">
-                                                -
-                                            </div>
-                                        <?php endif; ?>
-                                    <?php else: ?>
-                                        <button @click="openStatusModal(<?= $o['id'] ?>, 'payment', '<?= $o['status_bayar'] ?>')" 
-                                                class="flex-1 px-1 py-1.5 rounded-lg text-[9px] font-bold uppercase border hover:brightness-95 transition-all shadow-sm flex justify-center items-center gap-1.5 <?= $textBayar ?>">
-                                            <i class="fas <?= $iconBayar ?>"></i> <?= $o['status_bayar'] == 'belum_bayar' ? 'Belum' : ucfirst($o['status_bayar']) ?>
-                                        </button>
-                                    <?php endif; ?>
-                                </div>
-
-                                <div class="flex justify-between items-end pt-3 border-t border-gray-100 mt-1">
-                                    <div>
-                                        <div class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Total Tagihan</div>
-                                        <div class="text-sm font-black text-gray-800">Rp <?= number_format($o['total_tagihan'], 0, ',', '.') ?></div>
-                                    </div>
-                                    
-                                    <div class="flex gap-1.5">
-                                        <button type="button" @click="viewInvoice(<?= htmlspecialchars(json_encode($o), ENT_QUOTES, 'UTF-8') ?>)" class="w-8 h-8 flex items-center justify-center bg-primary text-white rounded-lg shadow-sm active:bg-primary/80"><i class="fas fa-eye text-xs"></i></button>
-                                        <a href="/admin/order/edit/<?= $o['id'] ?>" class="w-8 h-8 flex items-center justify-center bg-yellow-500 text-white rounded-lg shadow-sm active:bg-yellow-600"><i class="fas fa-pen text-xs"></i></a>
-                                        <?php if(isset($currentTab) && $currentTab == 'history'): ?>
-                                            <button type="button" @click="confirmDelete(<?= $o['id'] ?>, '<?= $o['no_order'] ?>')" class="w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-lg shadow-sm active:bg-red-600"><i class="fas fa-trash text-xs"></i></button>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            </div>
-
+                            </td>
+                        </tr>
                         <?php endforeach; ?>
-                    <?php endif; ?>
-                </div>
-
-                <div id="order-pagination" class="px-5 py-4 border-t border-gray-100 bg-white flex items-center justify-between sticky bottom-0 z-20">
-    
-                    <span class="text-xs text-gray-500 font-medium">
-                        <?php if(isset($pager)): ?>
-                            <?php
-                                $currentPage = $pager->getCurrentPage();
-                                $perPage = $pager->getPerPage();
-                                $total = $pager->getTotal();
-                                $start = ($currentPage - 1) * $perPage + 1;
-                                $end = min($currentPage * $perPage, $total);
-                                $totalPages = $pager->getPageCount();
-                            ?>
-                            <span class="hidden sm:inline">Menampilkan</span> 
-                            <span class="font-bold text-gray-700"><?= $start ?>-<?= $end ?></span> 
-                            <span class="hidden sm:inline">dari</span> 
-                            <span class="sm:hidden">/</span>
-                            <span class="font-bold text-gray-700"><?= $total ?></span>
-                        <?php else: ?>
-                            0 Data
-                        <?php endif; ?>
-                    </span>
-
-                    <div>
-                        <?php if(isset($pager) && $totalPages > 1): ?>
-                            <div class="flex items-center gap-1">
-                                
-                                <?php $prevPage = $pager->getPreviousPageURI(); ?>
-                                <a href="<?= $prevPage ?? '#' ?>" 
-                                class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-primary transition-colors bg-white shadow-sm <?= !$prevPage ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' ?>">
-                                    <i class="fas fa-chevron-left text-xs"></i>
-                                </a>
-
-                                <?php 
-                                $startPage = max(1, $currentPage - 1);
-                                $endPage = min($totalPages, $currentPage + 1);
-                                
-                                // Halaman 1
-                                if($startPage > 1) { 
-                                    echo '<a href="'.$pager->getPageURI(1).'" class="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">1</a>';
-                                    if($startPage > 2) echo '<span class="hidden sm:block text-xs text-gray-400 px-1">...</span>';
-                                }
-
-                                // Halaman Tengah
-                                for ($i = $startPage; $i <= $endPage; $i++) : 
-                                    $isActive = ($i == $currentPage);
-                                    $activeClass = "bg-primary border-primary text-white shadow-sm";
-                                    $inactiveClass = "bg-white border-gray-200 text-gray-600 hover:bg-gray-50";
-                                ?>
-                                    <a href="<?= $pager->getPageURI($i) ?>" class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold transition-all border <?= $isActive ? $activeClass : $inactiveClass ?>">
-                                        <?= $i ?>
-                                    </a>
-                                <?php endfor; 
-
-                                // Halaman Terakhir
-                                if($endPage < $totalPages) { 
-                                    if($endPage < $totalPages - 1) echo '<span class="hidden sm:block text-xs text-gray-400 px-1">...</span>';
-                                    echo '<a href="'.$pager->getPageURI($totalPages).'" class="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">'.$totalPages.'</a>';
-                                }
-                                ?>
-
-                                <?php $nextPage = $pager->getNextPageURI(); ?>
-                                <a href="<?= $nextPage ?? '#' ?>" 
-                                class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-primary transition-colors bg-white shadow-sm <?= !$nextPage ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' ?>">
-                                    <i class="fas fa-chevron-right text-xs"></i>
-                                </a>
-
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="order-mobile-list" class="block md:hidden p-4 space-y-3">
+                <?php foreach ($orders as $o): ?>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                    <div class="flex justify-between mb-2">
+                            <span class="font-extrabold text-gray-900 text-sm">#<?= $o['no_order'] ?></span>
+                            <span class="text-[10px] text-gray-500 font-bold bg-gray-100 px-2 py-1 rounded"><i class="far fa-calendar-alt"></i> <?= date('d M Y', strtotime($o['tgl_order'])) ?></span>
+                        </div>
+                        <?php if(!empty($o['catatan'])): ?>
+                            <div class="mb-2 px-2 py-1 border-l-2 border-primary/30 bg-gray-50 text-[11px] text-gray-600 italic rounded-r">
+                                <?= htmlspecialchars($o['catatan']) ?>
                             </div>
                         <?php endif; ?>
+                        <div class="flex justify-between items-end pt-3 border-t border-gray-100 mt-2">
+                            <div class="font-black text-gray-800">Rp <?= number_format($o['total_tagihan'], 0, ',', '.') ?></div>
+                            <div class="flex gap-1.5">
+                                <button type="button" @click="viewInvoice(<?= htmlspecialchars(json_encode($o), ENT_QUOTES, 'UTF-8') ?>)" class="w-8 h-8 flex items-center justify-center bg-primary text-white rounded-lg shadow-sm"><i class="fas fa-eye text-xs"></i></button>
+                            </div>
+                        </div>
                     </div>
+                    <?php endforeach; ?>
+                    </div>
+                        <div id="order-pagination" class="px-4 py-3 border-t border-gray-200 bg-gray-50 flex items-center justify-between sm:px-6">
+                            <span class="text-xs text-gray-500 font-medium">
+                                <?php if(isset($pager)): ?>
+                                    <?php
+                                        $currentPage = $pager->getCurrentPage();
+                                        $perPage = $pager->getPerPage();
+                                        $total = $pager->getTotal();
+                                        $start = ($currentPage - 1) * $perPage + 1;
+                                        $end = min($currentPage * $perPage, $total);
+                                        $totalPages = $pager->getPageCount();
+                                    ?>
+                                    <span class="hidden sm:inline">Menampilkan</span> 
+                                    <span class="font-bold text-gray-700"><?= $start ?>-<?= $end ?></span> 
+                                    <span class="hidden sm:inline">dari</span> 
+                                    <span class="sm:hidden">/</span>
+                                    <span class="font-bold text-gray-700"><?= $total ?></span>
+                                <?php else: ?>
+                                    0 Data
+                                <?php endif; ?>
+                            </span>
 
+                            <div>
+                                <?php if(isset($pager) && $totalPages > 1): ?>
+                                    <div class="flex items-center gap-1">
+                                        <?php $prevPage = $pager->getPreviousPageURI(); ?>
+                                        <a href="<?= $prevPage ?? '#' ?>" 
+                                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-primary transition-colors bg-white shadow-sm <?= !$prevPage ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' ?>">
+                                            <i class="fas fa-chevron-left text-xs"></i>
+                                        </a>
+
+                                        <?php 
+                                        $startPage = max(1, $currentPage - 1);
+                                        $endPage = min($totalPages, $currentPage + 1);
+                                        
+                                        if($startPage > 1) { 
+                                            echo '<a href="'.$pager->getPageURI(1).'" class="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors">1</a>';
+                                            if($startPage > 2) echo '<span class="hidden sm:block text-xs text-gray-400 px-1">...</span>';
+                                        }
+
+                                        for ($i = $startPage; $i <= $endPage; $i++) : 
+                                            $isActive = ($i == $currentPage);
+                                            $activeClass = "bg-primary border-primary text-white shadow-sm";
+                                            $inactiveClass = "bg-white border-gray-200 text-gray-600 hover:bg-gray-100";
+                                        ?>
+                                            <a href="<?= $pager->getPageURI($i) ?>" class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold transition-all border <?= $isActive ? $activeClass : $inactiveClass ?>">
+                                                <?= $i ?>
+                                            </a>
+                                        <?php endfor; 
+
+                                        if($endPage < $totalPages) { 
+                                            if($endPage < $totalPages - 1) echo '<span class="hidden sm:block text-xs text-gray-400 px-1">...</span>';
+                                            echo '<a href="'.$pager->getPageURI($totalPages).'" class="hidden sm:flex w-8 h-8 items-center justify-center rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors">'.$totalPages.'</a>';
+                                        }
+                                        ?>
+
+                                        <?php $nextPage = $pager->getNextPageURI(); ?>
+                                        <a href="<?= $nextPage ?? '#' ?>" 
+                                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-primary transition-colors bg-white shadow-sm <?= !$nextPage ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' ?>">
+                                            <i class="fas fa-chevron-right text-xs"></i>
+                                        </a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                    </div> <?php endif; ?>
                 </div>
                 </div> 
             </main>
-                </div>
-
+              </div>
     <div x-show="showDeleteModal" style="display: none; z-index: 9999;" 
          class="fixed inset-0 overflow-y-auto" 
          aria-labelledby="modal-title" role="dialog" aria-modal="true">
@@ -715,6 +630,134 @@ Manajemen Order
         </div>
     </div>
 
+    <div x-show="showRecapModal" style="display: none; z-index: 9995;" class="fixed inset-0 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="showRecapModal = false"></div>
+        
+        <div class="flex min-h-full items-center justify-center p-4 text-center">
+            <div x-show="showRecapModal"
+                 x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 scale-95 translate-y-4"
+                 class="relative w-full max-w-md transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all border border-gray-100">
+                
+                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                    <div>
+                        <h3 class="text-base font-bold text-gray-800">Cetak Rekap Invoice</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Pilih jenis data invoice yang ingin dicetak.</p>
+                    </div>
+                    <button @click="showRecapModal = false" class="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-all">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="p-5">
+                    <div class="grid grid-cols-1 gap-3">
+                        <button @click="recapOption = 'all'"
+                                class="relative flex items-center w-full px-4 py-3 rounded-lg border-2 transition-all group"
+                                :class="recapOption === 'all' ? 'border-primary bg-primary/5 text-primary' : 'border-gray-100 bg-white text-gray-600 hover:border-gray-200 hover:bg-gray-50'">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center mr-3 transition-colors"
+                                 :class="recapOption === 'all' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400 group-hover:bg-gray-200'">
+                                <i class="fas fa-list text-xs"></i>
+                            </div>
+                            <div class="flex-1 text-left">
+                                <span class="text-sm font-bold block">Semua</span>
+                                <span class="text-[10px] text-gray-500 font-normal leading-tight mt-0.5 block">Gabungan invoice yang sudah lunas & belum</span>
+                            </div>
+                            <div x-show="recapOption === 'all'" class="text-primary"><i class="fas fa-check-circle"></i></div>
+                        </button>
+
+                        <button @click="recapOption = 'belum_bayar'"
+                                class="relative flex items-center w-full px-4 py-3 rounded-lg border-2 transition-all group"
+                                :class="recapOption === 'belum_bayar' ? 'border-primary bg-primary/5 text-primary' : 'border-gray-100 bg-white text-gray-600 hover:border-gray-200 hover:bg-gray-50'">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center mr-3 transition-colors"
+                                 :class="recapOption === 'belum_bayar' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400 group-hover:bg-gray-200'">
+                                <i class="fas fa-file-invoice-dollar text-xs"></i>
+                            </div>
+                            <div class="flex-1 text-left">
+                                <span class="text-sm font-bold block">Belum Lunas</span>
+                                <span class="text-[10px] text-gray-500 font-normal leading-tight mt-0.5 block">Fokus pada sisa hutang yang harus dibayar</span>
+                            </div>
+                            <div x-show="recapOption === 'belum_bayar'" class="text-primary"><i class="fas fa-check-circle"></i></div>
+                        </button>
+
+                        <button @click="recapOption = 'lunas'"
+                                class="relative flex items-center w-full px-4 py-3 rounded-lg border-2 transition-all group"
+                                :class="recapOption === 'lunas' ? 'border-primary bg-primary/5 text-primary' : 'border-gray-100 bg-white text-gray-600 hover:border-gray-200 hover:bg-gray-50'">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center mr-3 transition-colors"
+                                 :class="recapOption === 'lunas' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-400 group-hover:bg-gray-200'">
+                                <i class="fas fa-check-double text-xs"></i>
+                            </div>
+                            <div class="flex-1 text-left">
+                                <span class="text-sm font-bold block">Lunas</span>
+                                <span class="text-[10px] text-gray-500 font-normal leading-tight mt-0.5 block">Riwayat transaksi yang sudah terselesaikan</span>
+                            </div>
+                            <div x-show="recapOption === 'lunas'" class="text-primary"><i class="fas fa-check-circle"></i></div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="px-5 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-end gap-3">
+                    <button @click="showRecapModal = false" class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors">
+                        Batal
+                    </button>
+                    <button @click="executeDownloadRecap()" :disabled="isDownloadingRecap" class="px-6 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary/90 shadow-md transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">
+                        <i class="fas" :class="isDownloadingRecap ? 'fa-circle-notch fa-spin' : 'fa-print'"></i> 
+                        <span x-text="isDownloadingRecap ? 'Memproses PDF...' : 'Cetak PDF'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="showLunasModal" style="display: none; z-index: 9999;" class="fixed inset-0 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm transition-opacity" @click="showLunasModal = false"></div>
+        
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div x-show="showLunasModal"
+                 x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                 class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md">
+                
+                <div class="bg-primary px-4 py-3 sm:px-6 flex justify-between items-center">
+                    <h3 class="text-base font-bold leading-6 text-white">Konfirmasi Pelunasan</h3>
+                    <button @click="showLunasModal = false" class="text-white/70 hover:text-white transition-colors">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="px-4 py-6 sm:p-6">
+                    <div class="flex flex-col items-center justify-center text-center">
+                        <div class="mx-auto flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-emerald-50 mb-4">
+                            <i class="fas fa-check-double text-2xl text-emerald-500"></i>
+                        </div>
+                        
+                        <div class="mt-2">
+                            <p class="text-sm text-gray-800 font-medium">
+                                Apakah Anda yakin ingin melunaskan<br>semua tagihan di periode ini?
+                            </p>
+                            <p class="text-xs text-gray-400 mt-2">
+                                Pastikan pembayaran sudah benar-benar diterima.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white px-4 py-4 sm:flex sm:flex-row justify-center sm:px-6 gap-3 pb-6">
+                    <button @click="showLunasModal = false" class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-5 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto transition-all">
+                        Batal
+                    </button>
+                    <button @click="executeLunasSemua()" :disabled="isLoading" class="inline-flex w-full justify-center rounded-md bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 sm:w-auto transition-all disabled:opacity-70 disabled:cursor-not-allowed items-center gap-2">
+                        <i class="fas" :class="isLoading ? 'fa-circle-notch fa-spin' : ''" x-show="isLoading"></i> 
+                        <span x-text="isLoading ? 'Memproses...' : 'Ya, Lunaskan'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div x-show="showInvoiceModal" 
          style="display: none; z-index: 9999;" 
          class="fixed inset-0 flex items-center justify-center overflow-hidden p-4 sm:p-0" 
@@ -759,10 +802,11 @@ Manajemen Order
                     <i class="fab fa-whatsapp"></i>
                 </button>
 
-                <a :href="'/admin/order/pdf/' + activeInvoiceId" 
-                   class="px-3 sm:px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none flex items-center gap-2">
-                    <i class="fas fa-file-pdf"></i>
-                </a>
+                <button type="button" @click="downloadSinglePdf()" 
+                        :disabled="isDownloadingSingle"
+                        class="px-3 sm:px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">
+                    <i class="fas" :class="isDownloadingSingle ? 'fa-circle-notch fa-spin' : 'fa-file-pdf'"></i>
+                </button>
                 
                 <button type="button" @click="closeInvoiceModal()" 
                         class="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
@@ -776,6 +820,7 @@ Manajemen Order
 
 <?= $this->section('scripts') ?>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="<?= base_url('js/main/admin/master-data/order.js') ?>?v=<?= time() ?>"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {

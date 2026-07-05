@@ -18,6 +18,9 @@ document.addEventListener('alpine:init', () => {
         openTypeModal: false,
         isEditMode: false,
 
+        openManageTypeModal: false,
+        selectedFilterType: 'all',
+
         // --- TRASH STATES ---
         showClientTrash: false,
         showTypeTrash: false,
@@ -124,6 +127,13 @@ document.addEventListener('alpine:init', () => {
         // ==================================================================
         get filteredClients() {
             let result = this.clients;
+
+            // 1. Filter berdasarkan Tipe (Tabs)
+            if (this.selectedFilterType !== 'all') {
+                result = result.filter(c => c.client_type_id == this.selectedFilterType);
+            }
+
+            // 2. Filter berdasarkan Pencarian
             if (this.searchQuery) {
                 const lower = this.searchQuery.toLowerCase();
                 result = result.filter(c => 
@@ -131,6 +141,7 @@ document.addEventListener('alpine:init', () => {
                     (c.business_name && c.business_name.toLowerCase().includes(lower))
                 );
             }
+
             const totalPage = Math.ceil(result.length / this.itemsPerPage) || 1;
             if (this.currentPage > totalPage) this.currentPage = 1;
             return result;
@@ -192,62 +203,113 @@ document.addEventListener('alpine:init', () => {
         },
         async saveClient() {
             if (this.isSaving) return;
+
+            if (!this.formClient.business_name || this.formClient.business_name.trim() === '') {
+                this.showToast('Nama Usaha wajib diisi ya bro!', 'error');
+                return;
+            }
+            if (!this.formClient.client_type_id) {
+                this.showToast('Tipe Pelanggan wajib dipilih!', 'error');
+                return;
+            }
+
             this.isSaving = true;
 
-            const fd = new FormData();
-            Object.keys(this.formClient).forEach(key => {
-                fd.append(key, this.formClient[key] || '');
-            });
-
             try {
-                const res = await fetch('/admin/client/save', { method: 'POST', body: fd });
+                // Bungkus data ke FormData agar support payload multipart/form jika dibutuhkan backend
+                const fd = new FormData();
+                Object.keys(this.formClient).forEach(key => {
+                    fd.append(key, this.formClient[key] || '');
+                });
+
+                let url = '/admin/client/save';
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: fd
+                });
+
                 const data = await res.json();
+
                 if (res.ok) {
-                    this.showToast(data.message, 'success');
-                    this.openClientModal = false;
-                    await this.fetchClients();
+                    if (data.status === 'error' || data.success === false) {
+                        this.showToast(data.message || 'Gagal menyimpan data pelanggan.', 'error');
+                    } else {
+                        this.openClientModal = false; // Tutup modal form
+                        this.showToast(data.message || 'Data pelanggan berhasil disimpan!', 'success');
+                        await this.fetchClients(); // Refresh otomatis tabel data aktif
+                    }
                 } else {
-                    this.showToast(data.message || 'Gagal menyimpan data', 'error');
+                    this.showToast(data.message || 'Gagal memproses tindakan ke server.', 'error');
                 }
-            } catch (e) { this.showToast('Error sistem', 'error'); 
+
+            } catch (e) {
+                console.error(e);
+                this.showToast('Terjadi kesalahan sistem atau koneksi terputus.', 'error');
             } finally {
                 this.isSaving = false;
             }
         },
 
         // ==================================================================
-        // 5. CRUD TYPE (LAMA)
+        // 5. CRUD TIPE CLIENT (TAMBAHAN YANG HILANG)
         // ==================================================================
         openAddType() {
             this.isEditMode = false;
             this.formType = { id: null, type_name: '' };
             this.openTypeModal = true;
         },
+
         openEditType(t) {
             this.isEditMode = true;
             this.formType = { id: t.id, type_name: t.type_name };
             this.openTypeModal = true;
         },
+
         async saveType() {
             if (this.isSaving) return;
+            
+            // Validasi nggak boleh kosong
+            if (!this.formType.type_name || this.formType.type_name.trim() === '') {
+                this.showToast('Nama tipe wajib diisi ya bro!', 'error');
+                return;
+            }
+
             this.isSaving = true;
 
-            const fd = new FormData();
-            fd.append('id', this.formType.id || '');
-            fd.append('type_name', this.formType.type_name);
-
             try {
-                const res = await fetch('/admin/client/saveType', { method: 'POST', body: fd });
-                const data = await res.json();
-                if (res.ok) {
-                    this.showToast(data.message, 'success');
-                    this.openTypeModal = false;
-                    await this.fetchTypes();
-                    if (!this.formType.id) await this.fetchClients(); 
-                } else {
-                    this.showToast('Gagal menyimpan tipe', 'error');
+                const fd = new FormData();
+                fd.append('type_name', this.formType.type_name);
+                
+                // Kalau edit, kirim ID-nya
+                if (this.formType.id) {
+                    fd.append('id', this.formType.id);
                 }
-            } catch (e) { this.showToast('Error sistem', 'error'); 
+
+                const res = await fetch('/admin/client/saveType', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                });
+                
+                const data = await res.json();
+
+                if (res.ok) {
+                    if (data.status === 'error' || data.success === false) {
+                        this.showToast(data.message || 'Gagal menyimpan tipe.', 'error');
+                    } else {
+                        this.openTypeModal = false; // Tutup modal
+                        this.showToast(data.message || 'Tipe berhasil disimpan!', 'success');
+                        await this.fetchTypes(); // Refresh otomatis deretan tipe
+                    }
+                } else {
+                    this.showToast(data.message || 'Gagal memproses ke server.', 'error');
+                }
+            } catch (e) {
+                console.error(e);
+                this.showToast('Terjadi kesalahan sistem atau koneksi.', 'error');
             } finally {
                 this.isSaving = false;
             }

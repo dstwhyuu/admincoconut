@@ -123,34 +123,38 @@
                                     <p class="text-gray-500 text-center text-sm mt-2">Belum ada penjualan bulan ini.</p>
                                 </div>
                             </template>
-                            <div class="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3" x-show="data.topProducts && data.topProducts.length > 0">
-                                <template x-for="(product, index) in data.topProducts.slice(0, 6)" :key="index">
-                                    <div class="bg-white border border-gray-100 rounded-lg p-1.5 hover:shadow-md transition-shadow duration-200 flex flex-col">
-                                        <div class="aspect-square w-full bg-gray-50 rounded-md overflow-hidden border border-gray-100 mb-1.5 relative group">
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-1.5 md:gap-3" x-show="data.topProducts && data.topProducts.length > 0">
+                                
+                                <template x-for="(product, index) in data.topProducts.slice(0, 4)" :key="index">
+                                    <div class="bg-white border border-gray-100 rounded-lg p-1 md:p-2 hover:shadow-md transition-shadow duration-200 flex flex-col overflow-hidden">
+                                        
+                                        <div class="w-full h-[70px] sm:h-[90px] md:h-auto md:aspect-square bg-gray-50 rounded overflow-hidden relative shrink-0 mb-1">
                                             <template x-if="product.photo">
-                                                <img :src="product.photo" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
+                                                <img :src="product.photo" class="w-full h-full object-cover">
                                             </template>
                                             <template x-if="!product.photo">
                                                 <div class="w-full h-full flex items-center justify-center text-gray-300">
-                                                    <i class="fas fa-image text-base"></i>
+                                                    <i class="fas fa-image text-xs md:text-base"></i>
                                                 </div>
                                             </template>
-                                            <div class="absolute top-0.5 left-0.5 bg-black/50 backdrop-blur-[1px] text-white text-[7px] font-bold px-1 py-0.5 rounded">
+                                            
+                                            <div class="absolute top-1 left-1 bg-black/60 backdrop-blur-[1px] text-white text-[7px] font-bold px-1.5 py-0.5 rounded leading-none">
                                                 <span x-text="'#' + (index + 1)"></span>
                                             </div>
                                         </div>
-                                        <div class="flex flex-col min-w-0">
-                                            <div class="mb-0.5">
-                                                <div class="text-[8px] uppercase tracking-wider text-gray-500 font-medium truncate" x-text="product.category_name || 'Lainnya'"></div>
-                                                <h3 class="text-[10px] font-bold text-gray-800 leading-tight truncate" :title="product.name" x-text="product.name"></h3>
-                                            </div>
-                                            <div class="flex items-center justify-between mt-0.5">
-                                                <span class="text-[9px] font-bold text-primary" x-text="formatRupiah(product.price)"></span>
-                                                <div class="text-[7px] font-medium text-gray-500 bg-gray-100 px-1 py-0.5 rounded-full" x-text="product.total_sold + ' Sold'"></div>
+
+                                        <div class="flex flex-col flex-1 min-w-0 justify-between">
+                                            <h3 class="text-[9px] md:text-[11px] font-bold text-gray-800 leading-tight truncate w-full" :title="product.name" x-text="product.name"></h3>
+                                            
+                                            <div class="flex items-center justify-between mt-1 pt-1 border-t border-gray-100/70 w-full">
+                                                <span class="text-[8px] md:text-[11px] font-extrabold text-primary truncate pr-1" x-text="formatRupiah(product.price)"></span>
+                                                <div class="text-[7px] md:text-[10px] font-medium text-gray-500 whitespace-nowrap bg-gray-50 px-1 py-0.5 rounded" x-text="product.total_sold + ' Sold'"></div>
                                             </div>
                                         </div>
+
                                     </div>
                                 </template>
+
                             </div>
                         </div>
                     </div>

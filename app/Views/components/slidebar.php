@@ -206,34 +206,61 @@ if (!function_exists('is_active')) {
                                     <p class="text-gray-500 font-medium text-sm text-center">Tidak ada pendaftaran akun yang tertunda saat ini.</p>
                                 </div>
 
-                                <div x-show="!loading && pendingUsers.length > 0" style="display: none;" class="overflow-x-auto rounded-xl border border-gray-200">
-                                    <table class="w-full text-sm text-left text-gray-500">
-                                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
-                                            <tr>
-                                                <th scope="col" class="px-6 py-3">Nama Pendaftar</th>
-                                                <th scope="col" class="px-6 py-3">Email</th>
-                                                <th scope="col" class="px-6 py-3 text-center">Aksi</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <template x-for="user in pendingUsers" :key="user.id">
-                                                <tr class="bg-white border-b hover:bg-gray-50 transition-colors">
-                                                    <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap" x-text="user.name || 'Tanpa Nama'"></td>
-                                                    <td class="px-6 py-4" x-text="user.email"></td>
-                                                    
-                                                    <td class="px-6 py-4 flex flex-row justify-center gap-2">
-                                                        <button type="button" @click="actionUser(user.id, 'approve')" title="Setujui Akun" 
-                                                            class="w-8 h-8 flex items-center justify-center text-sm text-white bg-green-500 rounded-lg hover:bg-green-600 hover:shadow-md transition-all active:scale-90">
-                                                            <i class="fas fa-check"></i>
-                                                        </button>
-                                                        
-                                                        <button type="button" @click="actionUser(user.id, 'reject')" title="Tolak & Hapus Akun" 
-                                                            class="w-8 h-8 flex items-center justify-center text-sm text-white bg-red-500 rounded-lg hover:bg-red-600 hover:shadow-md transition-all active:scale-90">
-                                                            <i class="fas fa-times"></i>
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            </template>
+                                     <div x-show="!loading && pendingUsers.length > 0" style="display: none;" class="w-full">
+                                                <div class="hidden md:block overflow-x-auto rounded-xl border border-gray-200">
+                                                    <table class="w-full text-sm text-left text-gray-500">
+                                                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
+                                                            <tr>
+                                                                <th scope="col" class="px-6 py-3">Nama Pendaftar</th>
+                                                                <th scope="col" class="px-6 py-3">Email</th>
+                                                                <th scope="col" class="px-6 py-3 text-center">Aksi</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <template x-for="user in pendingUsers" :key="user.id">
+                                                                <tr class="bg-white border-b hover:bg-gray-50 transition-colors">
+                                                                    <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap" x-text="user.name || 'Tanpa Nama'"></td>
+                                                                    <td class="px-6 py-4" x-text="user.email"></td>
+                                                                    <td class="px-6 py-4 flex flex-row justify-center gap-2">
+                                                                        <button type="button" @click="actionUser(user.id, 'approve')" title="Setujui Akun" 
+                                                                            class="w-8 h-8 flex items-center justify-center text-sm text-white bg-green-500 rounded-lg hover:bg-green-600 hover:shadow-md transition-all active:scale-90">
+                                                                            <i class="fas fa-check"></i>
+                                                                        </button>
+                                                                        <button type="button" @click="actionUser(user.id, 'reject')" title="Tolak & Hapus Akun" 
+                                                                            class="w-8 h-8 flex items-center justify-center text-sm text-white bg-red-500 rounded-lg hover:bg-red-600 hover:shadow-md transition-all active:scale-90">
+                                                                            <i class="fas fa-times"></i>
+                                                                        </button>
+                                                                    </td>
+                                                                </tr>
+                                                            </template>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                                <div class="md:hidden flex flex-col space-y-3">
+                                                    <template x-for="user in pendingUsers" :key="user.id">
+                                                        <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col gap-3 relative overflow-hidden">
+                                                            <div class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></div>
+                                                            <div class="flex flex-col pl-1">
+                                                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Nama Pendaftar</span>
+                                                                <span class="font-bold text-gray-900 text-sm" x-text="user.name || 'Tanpa Nama'"></span>
+                                                            </div>
+                                                            <div class="flex flex-col pl-1">
+                                                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Email</span>
+                                                                <span class="text-gray-600 text-sm break-all" x-text="user.email"></span>
+                                                            </div>
+                                                            <div class="flex gap-2 pt-3 border-t border-gray-100 mt-1">
+                                                                <button type="button" @click="actionUser(user.id, 'approve')" class="flex-1 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-white bg-green-500 rounded-lg hover:bg-green-600 active:scale-95 transition-all shadow-sm">
+                                                                    <i class="fas fa-check"></i> Setujui
+                                                                </button>
+                                                                <button type="button" @click="actionUser(user.id, 'reject')" class="flex-1 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-white bg-red-500 rounded-lg hover:bg-red-600 active:scale-95 transition-all shadow-sm">
+                                                                    <i class="fas fa-times"></i> Tolak
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </div>                       
                                         </tbody>
                                     </table>
                                 </div>

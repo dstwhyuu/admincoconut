@@ -112,11 +112,13 @@ $routes->group('admin', ['filter' => 'login'], function ($routes) {
 
     $routes->get('order/edit/(:num)', [OrderController::class, 'edit/$1']);
     $routes->post('order/update/(:num)', [OrderController::class, 'update/$1']); 
+    $routes->post('order/lunasSemua', 'Admin\OrderController::lunasSemua');
 
 
     $routes->get('laporan', [ReportController::class, 'index']);
 
     $routes->post('order/updateStatus/(:num)', [OrderController::class, 'updateStatus/$1']);
+    $routes->get('order/recapInvoice', 'Admin\OrderController::recapInvoice');
 
     // approve account
     $routes->get('users/pending', 'Admin\UserController::getPending');

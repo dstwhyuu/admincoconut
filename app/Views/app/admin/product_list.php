@@ -27,31 +27,64 @@ Manajemen Produk
                 </div>
             </div>
 
-            <div class="mt-4 md:mt-6 lg:mt-8 px-4 md:px-6 lg:px-8 pb-20 flex flex-col lg:flex-row gap-5">
+            <div class="mt-4 md:mt-6 lg:mt-8 px-4 md:px-6 lg:px-8 pb-20 flex flex-col gap-5">
                 
-            <div class="flex flex-col space-y-2 w-full lg:flex-1 min-w-0">
+            <div class="flex flex-col w-full min-w-0">
     
-    <div class="flex justify-between items-center">
-        <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
-            <i class="fas fa-box text-base md:text-lg text-primary mr-1.5 md:mr-2"></i> 
-            <span x-text="showProductTrash ? 'Sampah Produk' : 'Daftar Produk'"></span>
-        </h1>
-        
-        <div class="flex items-center gap-2">
-            <button @click="toggleTrashProducts()" 
-                :class="showProductTrash ? 'bg-red-50 text-red-600' : 'text-primary hover:bg-gray-100'"
-                class="w-9 h-9 flex items-center justify-center rounded-md transition-colors" 
-                title="Sampah Produk">
-                <i class="fas fa-trash-alt"></i>
-            </button>
+            <div class="flex justify-between items-center mb-3">
+                    <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
+                        <i class="fas fa-box text-base md:text-lg text-primary mr-1.5 md:mr-2"></i> 
+                        <span x-text="showProductTrash ? 'Sampah Produk' : 'Daftar Produk'"></span>
+                    </h1>
+                    
+                    <div class="flex items-center gap-2">
+                        <button @click="toggleTrashProducts()" 
+                            :class="showProductTrash ? 'bg-red-50 text-red-600 border-red-100' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-primary'"
+                            class="w-9 h-9 flex items-center justify-center rounded-md transition-colors shadow-sm border" 
+                            title="Sampah Produk">
+                            <i class="fas fa-trash-alt text-sm md:text-base"></i>
+                        </button>
 
-            <button @click="openAddProduct()" class="w-9 h-9 flex items-center justify-center text-primary hover:bg-gray-100 rounded-md transition-colors" title="Tambah Produk">
-                <i class="fas fa-plus"></i>
-            </button>
-        </div>
-    </div>
+                        <button @click="openAddProduct()" class="h-9 px-3 flex items-center justify-center bg-white border border-gray-200 text-primary hover:bg-primary/5 hover:border-primary/30 rounded-md transition-colors shadow-sm text-xs font-bold gap-1.5" title="Tambah Produk">
+                            <i class="fas fa-plus text-[11px]"></i>
+                            <span>Produk</span>
+                        </button>
+                    </div>
+                </div>
 
-    <div class="mt-1 mb-2 flex gap-3">
+                <div class="flex items-center justify-between gap-3 mb-4 border-b border-gray-100 pb-2">
+                    
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1">
+                        <button @click="setCategoryFilter('')" 
+                                class="px-5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0"
+                                :class="filter.category === '' ? 'bg-primary text-white border-primary shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:border-primary/50 hover:text-primary hover:bg-primary/5'">
+                            Semua
+                        </button>
+                        
+                        <template x-for="c in categories" :key="c.id">
+                            <button @click="setCategoryFilter(c.id)" 
+                                    class="px-5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0"
+                                    :class="filter.category == c.id ? 'bg-primary text-white border-primary shadow-sm' : 'bg-white text-gray-600 border-gray-200 hover:border-primary/50 hover:text-primary hover:bg-primary/5'"
+                                    x-text="c.category_name">
+                            </button>
+                        </template>
+
+                        <button @click="openAddCategory()" 
+                                class="w-8 h-8 bg-white border border-gray-200 text-gray-500 hover:text-primary hover:bg-primary/5 rounded-full text-xs font-bold flex items-center justify-center shrink-0 shadow-sm" 
+                                title="Tambah Kategori Baru">
+                            <i class="fas fa-plus text-[10px]"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center shrink-0 pl-2 border-l border-gray-200">
+                        <button @click="showCategoryManageModal = true" class="w-9 h-9 flex items-center justify-center bg-white border border-gray-200 text-gray-500 hover:text-primary hover:bg-gray-50 rounded-md transition-colors shadow-sm" title="Pengaturan Kategori">
+                            <i class="fas fa-cog text-sm md:text-base"></i>
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="flex gap-3 mb-2">
             <div class="relative flex-1 group">
                 <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
                 <input type="text" x-model="searchQuery" placeholder="Cari nama produk..." class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm outline-none transition-all">
@@ -349,148 +382,7 @@ Manajemen Produk
         </div>
     </div> 
 
-    <div class="w-full lg:w-1/3 flex flex-col space-y-2 min-w-0">
-        <div class="flex justify-between items-center h-[36px]">
-        <h1 class="font-bold text-base md:text-lg text-gray-700 flex items-center">
-            <i class="fas fa-tags text-base md:text-lg text-primary mr-1.5 md:mr-2"></i> 
-            <span x-text="showCategoryTrash ? 'Sampah Kategori' : 'Daftar Kategori'"></span>
-        </h1>
-            <div class="flex items-center gap-2">
-                <button @click="toggleTrashCategories()" :class="showCategoryTrash ? 'bg-red-50 text-red-600' : 'text-primary hover:bg-gray-100'" class="w-9 h-9 flex items-center justify-center rounded-md transition-colors" title="Sampah Kategori">
-                    <i class="fas fa-trash-alt"></i>
-                </button>
-                <button @click="openAddCategory()" class="w-9 h-9 flex items-center justify-center text-primary hover:bg-gray-100 rounded-md transition-colors" title="Tambah Kategori">
-                    <i class="fas fa-plus"></i>
-                </button>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-md overflow-hidden mt-4 border border-gray-100 relative">
-            
-            <div x-show="!showCategoryTrash">
-                <div class="overflow-x-auto w-full">
-                <table class="w-full min-w-max font-sans">
-                        <thead class="bg-primary text-white sticky top-0 z-10 text-[10px] md:text-xs uppercase">
-                            <tr>
-                                <th class="px-3 py-2.5 md:py-3 text-left font-bold tracking-wide">Nama Kategori</th>
-                                <th class="px-3 py-2.5 md:py-3 text-center w-16 md:w-20 font-bold tracking-wide">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100 text-xs">
-                            <template x-for="i in 3">
-                                <tr class="animate-pulse">
-                                    <td class="px-3 py-3"><div class="h-4 bg-gray-200 rounded w-3/4"></div></td>
-                                    <td class="px-3 py-3"><div class="h-7 w-14 bg-gray-200 rounded mx-auto"></div></td>
-                                </tr>
-                            </template>
-                        </tbody>
-                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white text-[11px] md:text-sm">
-                            <template x-if="categories.length === 0">
-                                <tr>
-                                    <td colspan="2" class="text-center py-8">
-                                        <div class="flex flex-col items-center justify-center">
-                                            <img src="<?= base_url('images/illustration/nodata.png') ?>" alt="Data Kosong" class="w-20 md:w-28 h-auto mb-2 opacity-90 hover:scale-105 transition-transform duration-300">
-                                            <h4 class="text-gray-700 font-bold text-xs md:text-sm mb-1">Kategori Kosong!</h4>
-                                            <p class="text-gray-500 font-medium text-[10px] md:text-xs text-center">Belum ada kategori yang ditambahkan.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                            <template x-for="c in categories" :key="c.id">
-                                <tr class="hover:bg-gray-50 transition duration-150">
-                                    <td class="px-3 py-2.5 md:py-3 font-semibold text-gray-700" x-text="c.category_name"></td>
-                                    <td class="px-3 py-2.5 md:py-3 text-center">
-                                        <div class="flex justify-center gap-1.5 md:gap-2">
-                                            <button @click="openEditCategory(c)" class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-pen text-[10px] md:text-xs"></i></button>
-                                            <button @click="askDeleteCategory(c)" class="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm transition-colors"><i class="fas fa-trash text-[10px] md:text-xs"></i></button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div x-show="showCategoryTrash" style="display: none;" class="w-full">
-                
-                <div class="px-4 py-3 flex items-center justify-between border-b"
-                     :class="selectedCategoryIds.length > 0 ? 'bg-red-50/70 border-red-100' : 'bg-rose-50/30 border-rose-50'">
-                    
-                    <div class="flex items-center gap-2">
-                        <input type="checkbox" @click="toggleAllCategories()" :checked="categories.length > 0 && selectedCategoryIds.length === categories.length" 
-                               class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-4 w-4 cursor-pointer accent-white bg-white">
-                        <span class="text-xs font-bold text-gray-700">
-                            <span x-text="selectedCategoryIds.length"></span> dipilih
-                        </span>
-                    </div>
-                    
-                    <div x-show="selectedCategoryIds.length > 0" class="flex items-center gap-3" x-transition>
-                        <button @click="bulkAction('category', 'restore')" class="text-green-600 hover:text-green-800 text-xs font-bold flex items-center gap-1 transition-colors" title="Pulihkan">
-                            <i class="fas fa-undo"></i>
-                        </button>
-                        <button @click="bulkAction('category', 'delete')" class="text-red-600 hover:text-red-800 text-xs font-bold flex items-center gap-1 transition-colors" title="Hapus Permanen">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto w-full">
-                <table class="w-full min-w-max font-sans">
-                        <thead class="bg-gray-50 text-gray-700 text-[10px] md:text-xs uppercase">
-                            <tr>
-                                <th class="px-2 py-2.5 w-8 border-b border-gray-200"></th>
-                                <th class="px-2 py-2.5 text-left font-bold border-b border-gray-200">Kategori</th>
-                                <th class="px-2 py-2.5 text-center font-bold border-b border-gray-200">Dihapus</th>
-                                <th class="px-2 py-2.5 text-center font-bold border-b border-gray-200 w-16 md:w-20">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody x-show="isLoadingCategory" class="bg-white divide-y divide-gray-100 text-[10px] md:text-xs">
-                            <tr><td colspan="4" class="text-center py-6 text-gray-400">Memuat data sampah...</td></tr>
-                        </tbody>
-                        <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white text-[11px] md:text-sm">
-                            <template x-if="categories.length === 0">
-                                <tr>
-                                    <td colspan="4" class="text-center py-8">
-                                        <div class="flex flex-col items-center justify-center">
-                                            <i class="fas fa-trash-restore text-2xl md:text-3xl text-gray-300 mb-2"></i>
-                                            <p class="text-gray-500 font-medium text-[10px] md:text-xs">Sampah kategori kosong.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-
-                            <template x-for="c in categories" :key="c.id">
-                                <tr class="hover:bg-gray-50 transition duration-150 group">
-                                    <td class="px-2 py-2.5 text-center">
-                                        <input type="checkbox" :value="c.id" x-model="selectedCategoryIds" class="rounded border-gray-300 text-red-500 focus:ring-red-400 h-3.5 w-3.5 md:h-4 md:w-4 cursor-pointer">
-                                    </td>
-                                    <td class="px-2 py-2.5 font-semibold text-gray-800" x-text="c.category_name"></td>
-                                    
-                                    <td class="px-2 py-2.5 text-center text-gray-500 text-[9px] md:text-[11px]">
-                                        <span x-text="c.deleted_at ? new Date(c.deleted_at).toLocaleString('id-ID', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}).replace(/\./g, ':') : '-'"></span>
-                                    </td>
-                                    
-                                    <td class="px-2 py-2.5 text-center">
-                                        <div class="flex justify-center gap-1.5 md:gap-2">
-                                            <button @click="askRestoreCategory(c)" class="w-6 h-6 md:w-7 md:h-7 flex items-center justify-center bg-green-50 text-green-600 hover:bg-green-100 rounded shadow-sm transition-colors" title="Pulihkan"><i class="fas fa-undo text-[10px] md:text-xs"></i></button>
-                                            <button @click="askForceDeleteCategory(c)" class="w-6 h-6 md:w-7 md:h-7 flex items-center justify-center bg-red-50 text-red-500 hover:bg-red-100 rounded shadow-sm transition-colors" title="Hapus Permanen"><i class="fas fa-trash-alt text-[10px] md:text-xs"></i></button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="px-4 py-3 border-t border-gray-100 text-xs text-gray-500 bg-gray-50">
-                <span x-text="categories.length > 0 ? '1 - ' + categories.length + ' dari ' + categories.length : '0 data'"></span>
-            </div>
-        </div>
-
-</div>
-<div x-show="openProductModal" 
+    <div x-show="openProductModal" 
                 style="display: none;" 
                 class="fixed inset-0 z-[99999] overflow-y-auto"
                 aria-labelledby="modal-title" role="dialog" aria-modal="true">
@@ -617,14 +509,14 @@ Manajemen Produk
                                     </h4>
 
                                     <div class="space-y-2.5">
-                                        <div>
+                                    <div>
                                             <div class="flex justify-between mb-1">
                                                 <label class="text-[9px] font-bold text-gray-600 uppercase">Modal (Supplier)</label>
-                                                <span class="text-[8px] text-gray-400 italic">Internal</span>
+                                                <span class="text-[8px] text-gray-400 italic">Opsional</span>
                                             </div>
                                             <div class="relative">
                                                 <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-gray-400 text-[10px] font-bold">Rp</span>
-                                                <input type="number" x-model="formProduct.harga_beli_supplier" required
+                                                <input type="number" x-model="formProduct.harga_beli_supplier"
                                                     class="block w-full pl-7 pr-2.5 py-1.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-1 focus:ring-gray-300 focus:border-gray-400 text-xs font-semibold text-gray-600 transition-all placeholder-gray-300 h-[32px] sm:h-[34px]" 
                                                     placeholder="0">
                                             </div>
@@ -633,7 +525,7 @@ Manajemen Produk
                                         <div class="grid grid-cols-2 gap-3">
                                             <div>
                                                 <div class="flex justify-between mb-1">
-                                                    <label class="text-[9px] font-bold text-blue-600 uppercase">Reguler</label>
+                                                    <label class="text-[9px] font-bold text-blue-600 uppercase">Reguler <span class="text-red-500">*</span></label>
                                                 </div>
                                                 <div class="relative">
                                                     <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-blue-300 text-[10px] font-bold">Rp</span>
@@ -646,12 +538,13 @@ Manajemen Produk
                                             <div>
                                                 <div class="flex justify-between mb-1">
                                                     <label class="text-[9px] font-bold text-purple-600 uppercase">Event</label>
+                                                    <span class="text-[8px] text-gray-400 italic">Opsional</span>
                                                 </div>
                                                 <div class="relative">
                                                     <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-purple-300 text-[10px] font-bold">Rp</span>
-                                                    <input type="number" x-model="formProduct.price_event" required
-                                                        class="block w-full pl-7 pr-2.5 py-1.5 bg-purple-50/20 border border-purple-200 rounded-lg focus:ring-1 focus:ring-purple-300 focus:border-purple-400 text-xs font-bold text-gray-700 transition-all placeholder-gray-300 h-[32px] sm:h-[34px]" 
-                                                        placeholder="0">
+                                                    <input type="number" x-model="formProduct.price_event"
+                                                        class="block w-full pl-7 pr-2.5 py-1.5 bg-purple-50/20 border border-purple-200 rounded-lg focus:ring-1 focus:ring-purple-300 focus:border-purple-400 text-xs font-bold text-gray-700 transition-all placeholder-purple-300 h-[32px] sm:h-[34px]" 
+                                                        placeholder="Ikut harga Reguler">
                                                 </div>
                                             </div>
                                         </div>
@@ -1143,9 +1036,117 @@ Manajemen Produk
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
-</main>
+
+            <div x-show="showCategoryManageModal" style="display: none; z-index: 9995;" class="fixed inset-0 overflow-y-auto" role="dialog" aria-modal="true">
+                <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" @click="showCategoryManageModal = false"></div>
+                
+                <div class="flex min-h-full items-center justify-center p-4">
+                    <div x-show="showCategoryManageModal"
+                         x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+                         x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                         x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                         x-transition:leave-end="opacity-0 scale-95 translate-y-4"
+                         class="relative w-full max-w-2xl transform overflow-hidden rounded-xl bg-gray-50 text-left shadow-2xl transition-all border border-gray-100 flex flex-col max-h-[85vh]">
+                        
+                         <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-white shrink-0">
+                            <h3 class="font-bold text-lg text-gray-800 flex items-center">
+                                <i class="fas fa-tags text-primary mr-2"></i> 
+                                <span x-text="showCategoryTrash ? 'Sampah Kategori' : 'Daftar Kategori'"></span>
+                            </h3>
+                            <div class="flex items-center gap-2">
+                                <button @click="toggleTrashCategories()" :class="showCategoryTrash ? 'bg-red-50 text-red-600' : 'bg-white border border-gray-200 text-gray-500 hover:text-primary hover:bg-gray-50'" class="w-8 h-8 flex items-center justify-center rounded-md transition-colors shadow-sm" title="Sampah Kategori">
+                                    <i class="fas fa-trash-alt text-sm"></i>
+                                </button>
+                                <div class="w-px h-6 bg-gray-200 mx-1"></div>
+                                <button @click="showCategoryManageModal = false" class="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-all">
+                                    <i class="fas fa-times text-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-5 overflow-y-auto w-full no-scrollbar">
+                            <div class="bg-white rounded-lg shadow-sm border border-gray-100 relative overflow-hidden w-full">
+                                
+                                <div x-show="!showCategoryTrash">
+                                    <div class="overflow-x-auto w-full">
+                                        <table class="w-full min-w-max font-sans">
+                                            <thead class="bg-gray-50 text-gray-700 text-xs uppercase border-b border-gray-200">
+                                                <tr>
+                                                    <th class="px-4 py-3 text-left font-bold tracking-wide">Nama Kategori</th>
+                                                    <th class="px-4 py-3 text-center w-24 font-bold tracking-wide">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white text-sm">
+                                                <template x-if="categories.length === 0">
+                                                    <tr>
+                                                        <td colspan="2" class="text-center py-8">
+                                                            <div class="flex flex-col items-center justify-center">
+                                                                <h4 class="text-gray-500 font-bold text-sm mb-1">Data Kosong</h4>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                                <template x-for="c in categories" :key="c.id">
+                                                    <tr class="hover:bg-gray-50 transition duration-150">
+                                                        <td class="px-4 py-3 font-semibold text-gray-700" x-text="c.category_name"></td>
+                                                        <td class="px-4 py-3 text-center">
+                                                            <div class="flex justify-center gap-2">
+                                                                <button @click="openEditCategory(c)" class="w-8 h-8 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white rounded-md shadow-sm"><i class="fas fa-pen text-xs"></i></button>
+                                                                <button @click="askDeleteCategory(c)" class="w-8 h-8 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm"><i class="fas fa-trash text-xs"></i></button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div x-show="showCategoryTrash" style="display: none;" class="w-full">
+                                    <div class="px-4 py-3 flex items-center justify-between border-b bg-rose-50/30 border-rose-50">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-bold text-gray-700">Pilih Data Sampah</span>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-x-auto w-full">
+                                        <table class="w-full min-w-max font-sans">
+                                            <thead class="bg-gray-50 text-gray-700 text-xs uppercase border-b border-gray-200">
+                                                <tr>
+                                                    <th class="px-4 py-3 text-left font-bold">Kategori</th>
+                                                    <th class="px-4 py-3 text-center font-bold w-20">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody x-show="!isLoadingCategory" class="divide-y divide-gray-100 bg-white text-sm">
+                                                <template x-if="categories.length === 0">
+                                                    <tr>
+                                                        <td colspan="2" class="text-center py-8">
+                                                            <p class="text-gray-500 font-medium text-xs">Sampah kategori kosong.</p>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                                <template x-for="c in categories" :key="c.id">
+                                                    <tr class="hover:bg-gray-50 transition duration-150 group">
+                                                        <td class="px-4 py-3 font-semibold text-gray-800" x-text="c.category_name"></td>
+                                                        <td class="px-4 py-3 text-center">
+                                                            <div class="flex justify-center gap-2">
+                                                                <button @click="askRestoreCategory(c)" class="w-7 h-7 flex items-center justify-center bg-green-50 text-green-600 rounded shadow-sm"><i class="fas fa-undo text-xs"></i></button>
+                                                                <button @click="askForceDeleteCategory(c)" class="w-7 h-7 flex items-center justify-center bg-red-50 text-red-500 rounded shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> </div> </main>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

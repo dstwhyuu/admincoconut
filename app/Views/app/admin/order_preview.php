@@ -83,6 +83,7 @@
     .invoice-box .col-qty { width: 40px; text-align: center; }
     .invoice-box .col-price { width: 100px; text-align: right; }
     .invoice-box .col-total { width: 110px; text-align: right; }
+    .invoice-box .col-date { width: 85px; text-align: left; }
 
     /* Footer */
     .invoice-box .notes-box { border: 1px solid #ddd; padding: 10px; font-size: 10px; color: #555; min-height: 80px; }
@@ -130,7 +131,7 @@
                         <span class="font-bold">INVOICE #:</span> <?= $order['no_order'] ?>
                     </td>
                     <td width="50%" class="text-right">
-                        <span class="font-bold">DATE:</span> <?= date('d/m/Y', strtotime($order['tgl_order'])) ?>
+                        <span class="font-bold">PRINTED DATE:</span> <?= date('d/m/Y') ?>
                     </td>
                 </tr>
             </table>
@@ -138,16 +139,30 @@
 
         <table style="margin-bottom: 25px;">
             <tr>
-                <td width="48%">
+            <td width="48%">
                     <div class="box-title">BILL TO:</div>
                     <div class="address-text">
                         <?php if($client): ?>
-                            <strong style="font-size: 13px;"><?= $client['business_name'] ?></strong><br>
-                            <?= $client['address'] ?><br>
-                            Attn: <?= $client['name'] ?><br>
-                            <?= $client['phone'] ?>
+                            <?php 
+                                $namaUsaha = $client['business_name'];
+                                $isUmum = (strtolower(trim($namaUsaha)) == 'umum' || strtolower(trim($client['name'])) == 'pelanggan umum');
+                                
+                                // Cek apakah nomor invoice mengandung kata "REKAP"
+                                $isRekap = (strpos($order['no_order'], 'REKAP') !== false);
+
+                                if($isUmum) {
+                                    if($isRekap) {
+                                        // Jika ini Rekap Pelanggan Umum, JANGAN ambil dari catatan!
+                                        $namaUsaha = 'General Customer';
+                                    } else {
+                                        // Jika Invoice Biasa, baru ambil identitas dari catatan form
+                                        $namaUsaha = !empty($order['catatan']) ? $order['catatan'] : 'General Customer';
+                                    }
+                                }
+                            ?>
+                            <strong style="font-size: 14px; color: #111;"><?= htmlspecialchars($namaUsaha) ?></strong>
                         <?php else: ?>
-                            <strong style="font-size: 13px; color: red;">DATA PELANGGAN HILANG</strong>
+                            <strong style="font-size: 13px; color: red;">CUSTOMER DATA MISSING</strong>
                         <?php endif; ?>
                     </div>
                 </td>
@@ -155,13 +170,27 @@
                 <td width="4%"></td>
 
                 <td width="48%">
-                    <div class="box-title">SHIP TO / DETAILS:</div>
-                    <div class="address-text">
+                    <div class="box-title">DELIVERY TO:</div>
+                    <div class="address-text" style="color: #444;">
                         <?php if($client): ?>
-                            <strong style="font-size: 13px;"><?= $client['business_name'] ?></strong><br>
+                            <?php 
+                                $isUmum = (strtolower(trim($client['business_name'])) == 'umum' || strtolower(trim($client['name'])) == 'pelanggan umum');
+                                $isRekap = (strpos($order['no_order'], 'REKAP') !== false);
+                            ?>
                             
-                            <?= !empty($order['alamat_pengiriman']) ? nl2br($order['alamat_pengiriman']) : $client['address'] ?><br>
                             
+                            <?php 
+                                if (!empty($order['alamat_pengiriman'])) {
+                                    echo nl2br(htmlspecialchars($order['alamat_pengiriman']));
+                                } else {
+                                    // Logika Cerdas untuk Alamat Kosong:
+                                    if ($isUmum && $isRekap) {
+                                        echo '-'; // Kalau rekap umum, kosongin aja
+                                    } else {
+                                        echo $isUmum ? '<i style="color: #666;">Take Away</i>' : nl2br(htmlspecialchars($client['address']));
+                                    }
+                                }
+                            ?>
                         <?php else: ?>
                             -
                         <?php endif; ?>
@@ -170,56 +199,107 @@
             </tr>
         </table>
 
+        <?php 
+            $isRekap = (strpos($order['no_order'], 'REKAP') !== false); 
+            
+            // LOGIKA PINTAR: Hitung ada berapa barang di tiap order
+            $itemCounts = [];
+            if ($isRekap) {
+                foreach($items as $it) {
+                    $oid = $it['order_id'];
+                    if(!isset($itemCounts[$oid])) $itemCounts[$oid] = 0;
+                    $itemCounts[$oid]++;
+                }
+            }
+            $lastOrderId = null; // Buat ngelacak urutan
+        ?>
+        
         <table class="data-table">
             <thead>
                 <tr>
-                    <th class="col-qty">QTY</th>
+                    <th class="col-date">DATE</th>
                     <th>DESCRIPTION</th>
+                    <th class="col-qty">QTY</th>
                     <th class="col-price">UNIT PRICE</th>
                     <th class="col-total">AMOUNT</th>
+                    <?php if($isRekap): ?>
+                        <th style="width: 125px; text-align: center;">STATUS</th>
+                    <?php endif; ?>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach($items as $item): ?>
                 <tr>
-                    <td class="text-center"><?= $item['qty'] ?></td>
+                    <td><?= date('d/m/Y', strtotime($item['tgl_order'] ?? $order['tgl_order'])) ?></td>
                     <td class="font-bold text-uppercase"><?= $item['product_name'] ?></td>
+                    <td class="text-center"><?= $item['qty'] ?></td>
                     <td class="text-right">Rp <?= number_format($item['harga_satuan'], 0, ',', '.') ?></td>
                     <td class="text-right">Rp <?= number_format($item['subtotal'], 0, ',', '.') ?></td>
+                    
+                    <?php if($isRekap): ?>
+                        <?php if($item['order_id'] !== $lastOrderId): ?>
+                            <td class="text-center" rowspan="<?= $itemCounts[$item['order_id']] ?>" style="vertical-align: middle; font-size: 10px; border-left: 1px solid #ddd;">
+                                <?php 
+                                    if ($item['status_bayar'] == 'lunas') {
+                                        echo '<span style="font-weight: 900;">PAID</span>';
+                                    } elseif ($item['status_bayar'] == 'belum_bayar') {
+                                        echo 'UNPAID';
+                                    } elseif ($item['status_bayar'] == 'dp') {
+                                        echo '<i>DP (Rp '.number_format($item['jumlah_uang_muka'], 0, ',', '.').')</i>';
+                                    } else {
+                                        echo '-';
+                                    }
+                                ?>
+                            </td>
+                            <?php $lastOrderId = $item['order_id']; // Update tracker order ?>
+                        <?php endif; ?>
+                    <?php endif; ?>
                 </tr>
                 <?php endforeach; ?>
                 
                 <?php for($i=count($items); $i<5; $i++): ?>
                 <tr>
-                    <td style="height: 25px;"></td><td></td><td></td><td></td>
+                    <td style="height: 25px;"></td><td></td><td></td><td></td><td></td>
+                    <?php if($isRekap): ?><td></td><?php endif; ?>
                 </tr>
                 <?php endfor; ?>
             </tbody>
         </table>
-
+        
         <table>
             <tr>
                 <td width="55%" style="padding-right: 20px;">
                     <div class="notes-box">
                         <div class="font-bold" style="margin-bottom: 5px;">TERMS & CONDITIONS:</div>
-                        <?= $order['catatan'] ? nl2br($order['catatan']) : 
-                        "1. Payment must be completed before the due date.<br>
-                         2. Please transfer the payment to: <strong>BNI 0364442468 (Gede Angga Darma Cahyadi)</strong><br>
-                         3. Purchased or processed items cannot be canceled or refunded.<br>
-                         4. Please provide the proof of transfer upon payment confirmation."
-                        ?>
+                        1. Payment must be completed before the due date.<br>
+                        2. Please transfer the payment to: <strong>BNI 0364442468 (Gede Angga Darma Cahyadi)</strong><br>
+                        3. Purchased or processed items cannot be canceled or refunded.<br>
+                        4. Please provide the proof of transfer upon payment confirmation.
                     </div>
                 </td>
 
                 <td width="45%">
                     <table style="font-size: 11px;">
-                        <tr>
+                    <tr>
                             <td class="font-bold text-uppercase" style="padding: 3px 0; border:none;">Subtotal</td>
                             <td class="text-right" style="padding: 3px 0; border:none;">Rp <?= number_format($order['total_tagihan'],0,',','.') ?></td>
                         </tr>
-                        <?php if($order['jumlah_uang_muka'] > 0): ?>
+                        
+                        <?php 
+                            // Logika Cerdas Pemunculan Baris Pengurang
+                            $showPaidRow = false;
+                            if ($isRekap && $order['jumlah_uang_muka'] > 0) {
+                                $showPaidRow = true; // Rekap: Selalu tampilkan jika ada uang masuk
+                            } elseif (!$isRekap && $order['jumlah_uang_muka'] > 0 && $order['jumlah_uang_muka'] < $order['total_tagihan']) {
+                                $showPaidRow = true; // Invoice Biasa: Hanya tampil jika DP sebagian
+                            }
+                        ?>
+
+                        <?php if($showPaidRow): ?>
                         <tr>
-                            <td class="font-bold text-uppercase" style="color: #d32f2f; padding: 3px 0; border:none;">DP (Down Payment)</td>
+                            <td class="font-bold text-uppercase" style="color: #d32f2f; padding: 3px 0; border:none;">
+                                <?= $isRekap ? 'TOTAL PAID' : 'DOWN PAYMENT' ?>
+                            </td>
                             <td class="text-right" style="color: #d32f2f; padding: 3px 0; border:none;">- Rp <?= number_format($order['jumlah_uang_muka'],0,',','.') ?></td>
                         </tr>
                         <?php endif; ?>
@@ -227,7 +307,10 @@
                         <tr class="grand-total-row">
                             <td>TOTAL DUE</td>
                             <td class="text-right">
-                                Rp <?= number_format($order['total_tagihan'] - $order['jumlah_uang_muka'],0,',','.') ?>
+                                <?php 
+                                    $sisaTagihan = $order['total_tagihan'] - $order['jumlah_uang_muka'];
+                                    echo ($sisaTagihan <= 0) ? 'Rp 0' : 'Rp ' . number_format($sisaTagihan, 0, ',', '.');
+                                ?>
                             </td>
                         </tr>
                     </table>

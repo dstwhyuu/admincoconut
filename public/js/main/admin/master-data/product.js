@@ -28,6 +28,7 @@ document.addEventListener('alpine:init', () => {
         // TRASH STATES
         showProductTrash: false,
         showCategoryTrash: false,
+        showCategoryManageModal: false,
 
         selectedProductIds: [],
         selectedCategoryIds: [],
@@ -117,6 +118,13 @@ document.addEventListener('alpine:init', () => {
         // ==========================================================
         // 4. FUNGSI UTAMA (ACTION)
         // ==========================================================
+
+        // --- FILTER KATEGORI (PILL BUTTONS) ---
+        setCategoryFilter(id) {
+            this.filter.category = id;
+            this.tempFilter.category = id; // Sinkronkan ke modal filter
+            this.currentPage = 1;
+        },
         
         // --- DETAIL PRODUK (WAJIB ADA UNTUK MENCEGAH ERROR) ---
         openDetailProduct(p) {
@@ -211,18 +219,26 @@ document.addEventListener('alpine:init', () => {
                 this.showToast('Kategori produk wajib dipilih!', 'error');
                 return;
             }
+            if (!this.formProduct.price_regular || this.formProduct.price_regular <= 0) {
+                this.showToast('Harga Reguler wajib diisi!', 'error');
+                return;
+            }
+            
             this.isSaving = true;
+
+            // --- LOGIKA CERDAS AUTO-FILL ---
+            let modalPrice = this.formProduct.harga_beli_supplier || 0;
+            let eventPrice = this.formProduct.price_event || this.formProduct.price_regular;
 
             const fd = new FormData();
             fd.append('nama_product', this.formProduct.nama_product);
-            
-            // Kirim 3 Harga: Beli, Reguler, Event
-            fd.append('harga_beli_supplier', this.formProduct.harga_beli_supplier);
-            fd.append('price_regular', this.formProduct.price_regular);
-            fd.append('price_event', this.formProduct.price_event);
-            
             fd.append('category_id', this.formProduct.category_id);
             fd.append('deskripsi', this.formProduct.deskripsi || '');
+            
+            // Masukkan harga yang sudah difilter
+            fd.append('harga_beli_supplier', modalPrice);
+            fd.append('price_regular', this.formProduct.price_regular);
+            fd.append('price_event', eventPrice);
             
             if(this.formProduct.photo) fd.append('photo', this.formProduct.photo);
 
@@ -245,7 +261,7 @@ document.addEventListener('alpine:init', () => {
                 this.isSaving = false;
             }
         },
-
+        
         handleFileChange(e) { this.formProduct.photo = e.target.files[0]; },
 
         // --- CRUD CATEGORY ---
